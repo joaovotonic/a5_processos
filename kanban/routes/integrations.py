@@ -497,6 +497,25 @@ def api_pdf_library_stats():
     return jsonify({"success": True, **get_library_stats()})
 
 
+@bp.route("/api/integration/serial-lookup", methods=["GET"])
+def api_integration_serial_lookup():
+    """Consulta de balança por número de série (Esteira A5 + acervo de PDFs) para identificar loja e histórico."""
+    if not _is_authorized_integration_read():
+        return jsonify({"success": False, "error": "Token ou sessão inválida."}), 401
+    from ..services.pdf_library import lookup_scale_by_serial
+
+    serial = (request.args.get("serial") or request.args.get("q") or "").strip()
+    if len(serial) < 4:
+        return jsonify({"success": False, "error": "Informe ao menos 4 caracteres do número de série."}), 400
+    try:
+        limit = int(request.args.get("limit", "10"))
+    except ValueError:
+        limit = 10
+
+    res = lookup_scale_by_serial(serial, limit=limit)
+    return jsonify({"success": True, **res})
+
+
 @bp.route("/api/integration/pdf-library/<int:pdf_id>/download", methods=["GET"])
 def api_pdf_library_download(pdf_id: int):
     """Baixa o arquivo PDF real do acervo (usado pelo Chatwoot /enviarpdf e pelo painel)."""

@@ -182,14 +182,15 @@ def _extract_metadata_from_pdf(pdf_path: str, orig_filename: str, source_rel_pat
     elif re.search(r"\b(impressora|etiquetadora|coletor|leitor)\b", text + " " + equipment_model, re.I):
         equipment_type = "Equipamento Automação"
 
-    # 4. Número de série
+    # 4. Número de série (incluindo campo "Nº Equip. :" / "no equip. :" padrão do Teorema)
     for pat in (
+        r"(?:N[°ºo]\.?\s*Equip\.?|no\s+equip\.?)\s*[:#]?\s*(?:inm\s*)?([A-Z0-9\-\/]{4,30})",
         r"(?:N[°ºo]\.?\s*(?:de\s*)?S[ée]rie|S[ée]rie|Serial)\s*[:#]?\s*([A-Z0-9\-\/]{4,30})",
     ):
         m = re.search(pat, text, re.IGNORECASE)
         if m:
             cand = m.group(1).strip()
-            if cand.upper() not in ("NAO", "N/A", "N/I", "SEM", "INFORMADO"):
+            if cand.upper() not in ("NAO", "N/A", "N/I", "SEM", "INFORMADO", "MARCA", "MODELO"):
                 serial_number = cand[:40]
                 break
 
@@ -641,3 +642,356 @@ def search_pdf_library(q: str = "", phone: str = "", limit: int = 8) -> list[dic
         })
 
     return results
+
+
+def _extract_teorema_fields_from_search_text(search_text: str, filename: str = "") -> dict[str, str]:
+    """Extrai Fantasia (loja), Nº Equip (série), Marca/Modelo, Setor, Inmetro, Defeito e Laudo do texto normalizado."""
+    txt = str(search_text or "")
+    out = {
+        "fantasia": "",
+        "serial": "",
+        "model": "",
+        "sector": "",
+        "inmetro": "",
+        "defect": "",
+        "report": "",
+        "doc_date": "",
+    }
+
+    m = re.search(r"fantasia\s*:\s*([^\n]{2,110}?)(?:\s*(?:\(?\d{2,3}\)?\s*\d{4}|\-\s*telefone|telefone\s*:|cidade\s*/|endereco\s*:|bairro\s*/))", txt, re.I)
+    if m:
+        cand = re.sub(r"\s+", " ", m.group(1)).strip(" :-–")
+        if cand and cand not in ("sem", "nao", "n/a"):
+            out["fantasia"] = cand.upper()[:90]
+
+    m = re.search(r"no\s+equip\.\s*:\s*(?:inm\s*)?([a-z0-9\-\/]{4,30})", txt, re.I)
+    if m:
+        cand = m.group(1).strip().upper()
+        if cand not in ("SEM", "NAO", "N/A", "MARCA", "MODELO"):
+            out["serial"] = cand[:35]
+
+    m = re.search(r"marca\s*/\s*modelo\s*:\s*([^\n]{2,80}?)(?:\s+(?:capacidade|end\.\s*rede|patrimonio|no\s+inmetro)\s*:)", txt, re.I)
+    if m:
+        out["model"] = re.sub(r"\s+", " ", m.group(1)).strip(" :-–").upper()[:80]
+
+    m = re.search(r"end\.\s*rede\s*:\s*([^\n]{2,50}?)(?:\s+(?:patrimonio|no\s+inmetro|port\.)\s*:)", txt, re.I)
+    if m:
+        cand = re.sub(r"\s+", " ", m.group(1)).strip(" :-–").upper()
+        if cand and cand not in ("SEM", "NAO", "N/A", "0", "-"):
+            out["sector"] = cand[:45]
+
+    m = re.search(r"no\s+inmetro\s*:\s*([a-z0-9\-\.]{4,25})", txt, re.I)
+    if m:
+        cand = m.group(1).strip().upper()
+        if cand not in ("SEM", "NAO", "N/A"):
+            out["inmetro"] = cand[:25]
+
+    m = re.search(r"defeito\s*:\s*([^\n]{4,220}?)(?:\s*(?:\.\s*)?(?:observacoes|laudo\s+tecnico|descricao)\s*:|$)", txt, re.I)
+    if m:
+        out["defect"] = re.sub(r"\s+", " ", m.group(1)).strip(" .:-–")[:200]
+
+    m = re.search(r"laudo\s+tecnico\s*:\s*([^\n]{4,240}?)(?:\s*(?:descricao|s\s*e\s*r\s*v\s*i\s*c\s*o\s*s|vl\s+total)\s*:|$)", txt, re.I)
+    if m:
+        out["report"] = re.sub(r"\s+", " ", m.group(1)).strip(" .:-–")[:220]
+
+    m = re.search(r"\b(\d{2}/\d{2}/20\d{2})\b", txt)
+    if m:
+        out["doc_date"] = m.group(1)
+
+    if not out["fantasia"] and filename:
+        # Ex: "O.S. 026819 DB LJ 03 Ponta Negra.pdf" -> "DB LJ 03 Ponta Negra"
+        cleaned = os.path.splitext(os.path.basename(filename))[0]
+        cleaned = re.sub(r"^(?:OS[_\s\-\.]*)?\d{3,10}[_\s\-\.]*", "", cleaned, flags=re.I)
+        cleaned = re.sub(r"^[0-9a-f]{8}_", "", cleaned, flags=re.I)
+        cleaned = re.sub(r"^(?:O\.?\s*S\.?[_\s\-\.]*)\d{3,10}[_\s\-\.]*", "", cleaned, flags=re.I)
+        cleaned = cleaned.replace("_", " ").strip(" -_.")
+        if len(cleaned) >= 3:
+            out["fantasia"] = cleaned.upper()[:90]
+
+    return out
+
+
+def backfill_pdf_library_serials() -> int:
+    """Extrai 'no equip.' do search_text para preencher serial_number nos PDFs já indexados."""
+    updated = 0
+    with connect() as conn:
+        ensure_pdf_library_table(conn)
+        rows = conn.execute(
+            "SELECT id, search_text FROM pdf_library WHERE length(trim(coalesce(serial_number, ''))) < 4 AND search_text LIKE '%no equip.%'"
+        ).fetchall()
+        for r in rows:
+            m = re.search(r"no\s+equip\.\s*:\s*(?:inm\s*)?([a-z0-9\-\/]{4,30})", r["search_text"] or "", re.I)
+            if m:
+                cand = m.group(1).strip().upper()
+                if cand not in ("SEM", "NAO", "N/A", "MARCA", "MODELO"):
+                    conn.execute("UPDATE pdf_library SET serial_number = ? WHERE id = ?", (cand[:40], r["id"]))
+                    updated += 1
+    return updated
+
+
+def lookup_scale_by_serial(serial_query: str, limit: int = 12) -> dict[str, Any]:
+    """
+    Consulta uma balança pelo número de série (ou nº Inmetro) cruzando TODAS as O.S. da Esteira A5
+    + TODO o acervo de PDFs (Teorema), identificando a loja (Fantasia/Cliente), modelo, setor e histórico.
+    """
+    from ..routes.integrations import _describe_stage
+    from ..services.board import enrich_card
+    from ..utils import resolve_public_base_url
+
+    raw_q = (serial_query or "").strip()
+    norm_q = _norm(raw_q)
+    digits_q = _only_digits(raw_q)
+    core_digits = digits_q.lstrip("0") or digits_q
+    limit = max(1, min(int(limit or 12), 25))
+
+    if len(norm_q) < 4:
+        return {
+            "serial": raw_q,
+            "found": False,
+            "total_orders": 0,
+            "store": {},
+            "orders": [],
+            "pdf_items": [],
+            "stats": get_library_stats(),
+        }
+
+    # Regex de fronteira para evitar falso positivo em CNPJ/CEP/telefone
+    token_for_regex = re.escape(core_digits) if len(core_digits) >= 4 else re.escape(norm_q)
+    boundary_re = re.compile(rf"(?<![0-9a-z])0*{token_for_regex}(?![0-9a-z])", re.I)
+    like_token = f"%{core_digits if len(core_digits) >= 4 else norm_q}%"
+
+    with connect() as conn:
+        ensure_pdf_library_table(conn)
+
+        # 1. Busca na Esteira A5 (cards)
+        card_rows = conn.execute(
+            """
+            SELECT c.*, l.title AS list_title, l.role AS list_role, l.is_tech AS list_is_tech
+            FROM cards c
+            LEFT JOIN lists l ON l.id = c.list_id
+            WHERE UPPER(COALESCE(l.title, '')) != 'EXCLUIR'
+              AND (
+                LOWER(COALESCE(c.serial_number, '')) LIKE ?
+                OR LOWER(COALESCE(c.inmetro_seal, '')) LIKE ?
+              )
+            ORDER BY COALESCE(c.updated_at, c.created_at) DESC, c.id DESC
+            """,
+            (like_token, like_token),
+        ).fetchall()
+
+        # 2. Busca nos PDFs do acervo (coluna serial_number OU texto completo search_text)
+        pdf_rows = conn.execute(
+            """
+            SELECT * FROM pdf_library
+            WHERE LOWER(COALESCE(serial_number, '')) LIKE ?
+               OR search_text LIKE ?
+            ORDER BY file_mtime DESC, id DESC
+            LIMIT 80
+            """,
+            (like_token, like_token),
+        ).fetchall()
+
+    base_url = resolve_public_base_url()
+    orders_by_key: dict[str, dict[str, Any]] = {}
+    pdf_items_for_send: list[dict[str, Any]] = []
+
+    def _matches_serial(val: str | None) -> bool:
+        if not val:
+            return False
+        s_norm = _norm(val)
+        if not s_norm:
+            return False
+        if digits_q and len(core_digits) >= 4:
+            s_dig = _only_digits(s_norm)
+            s_core = s_dig.lstrip("0") or s_dig
+            if s_core == core_digits:
+                return True
+        return bool(boundary_re.search(s_norm))
+
+    # Processa cards da Esteira
+    for cr in card_rows:
+        cd = dict(cr)
+        if not (_matches_serial(cd.get("serial_number")) or _matches_serial(cd.get("inmetro_seal"))):
+            continue
+        enriched = enrich_card(cd)
+        stage_label, _, _ = _describe_stage(enriched)
+        os_num = (enriched.get("os_number") or "").strip()
+        okey = _os_key(os_num) or f"card-{enriched['id']}"
+        created = str(enriched.get("created_at") or "")
+        date_br = ""
+        m_dt = re.match(r"^(\d{4})-(\d{2})-(\d{2})", created)
+        if m_dt:
+            date_br = f"{m_dt.group(3)}/{m_dt.group(2)}/{m_dt.group(1)}"
+        try:
+            sort_ts = datetime.fromisoformat(created[:19]).timestamp() if len(created) >= 10 else 0.0
+        except Exception:
+            sort_ts = 0.0
+
+        store_label = (enriched.get("trade_name") or "").strip() or (enriched.get("client_name") or "").strip()
+        orders_by_key[okey] = {
+            "os_number": os_num,
+            "date_br": date_br,
+            "sort_ts": sort_ts,
+            "store_name": store_label,
+            "client_name": (enriched.get("client_name") or "").strip(),
+            "model": " ".join(p for p in [enriched.get("equipment_type") or "", enriched.get("equipment_model") or ""] if p).strip(),
+            "serial_number": (enriched.get("serial_number") or "").strip(),
+            "sector": "",
+            "inmetro_seal": (enriched.get("inmetro_seal") or "").strip(),
+            "stage_label": stage_label,
+            "tech_name": (enriched.get("finisher_tech") or enriched.get("evaluator_tech") or enriched.get("tech_name") or "").strip(),
+            "defect": (enriched.get("reported_defect") or "").strip(),
+            "technical_report": ((enriched.get("quote_data") or {}).get("technical_report") or "").strip(),
+            "public_os_url": f"{base_url}/os/{os_num}" if os_num else "",
+            "pdf_id": None,
+            "pdf_filename": "",
+            "size_kb": 0,
+            "source": "esteira",
+        }
+
+    # Processa PDFs do acervo (deduplicando/enriquecendo O.S. iguais)
+    seen_pdf_ids: set[int] = set()
+    for pr in pdf_rows:
+        pd = dict(pr)
+        stxt = pd.get("search_text") or ""
+        p_serial = pd.get("serial_number") or ""
+        teorema = _extract_teorema_fields_from_search_text(stxt, pd.get("filename") or "")
+
+        # Confirma match real da série (evita coincidência acidental com nº da própria O.S., CNPJ ou telefone)
+        os_num = (pd.get("os_number") or "").strip()
+        if core_digits and _os_key(os_num) == core_digits and not _matches_serial(p_serial) and not _matches_serial(teorema["serial"]):
+            continue
+
+        direct_serial_match = (
+            _matches_serial(p_serial)
+            or _matches_serial(teorema["serial"])
+            or _matches_serial(teorema["inmetro"])
+        )
+        if not direct_serial_match:
+            # Aceita também se o texto contém o número com fronteira limpa fora de CEP/telefone/CNPJ
+            if not boundary_re.search(stxt):
+                continue
+            # Exige que apareça próximo de equip/serie/inmetro OU que tenha >= 6 dígitos
+            if len(core_digits) < 6 and not re.search(rf"(?:equip|serie|serial|inmetro|patrim)[^\n]{{0,35}}0*{token_for_regex}", stxt, re.I):
+                continue
+
+        mtime = float(pd.get("file_mtime") or 0)
+        date_br = teorema["doc_date"]
+        if not date_br and mtime > 0:
+            try:
+                date_br = datetime.fromtimestamp(mtime).strftime("%d/%m/%Y")
+            except Exception:
+                date_br = ""
+
+        # Tenta usar data real do documento para ordenação, fallback mtime
+        sort_ts = mtime
+        if date_br:
+            parts = date_br.split("/")
+            if len(parts) == 3:
+                try:
+                    sort_ts = datetime(int(parts[2]), int(parts[1]), int(parts[0])).timestamp()
+                except Exception:
+                    pass
+
+        okey = _os_key(os_num) or f"pdf-{pd['id']}"
+        store_label = teorema["fantasia"] or (pd.get("client_name") or "").strip()
+        client_label = (pd.get("client_name") or "").strip() or store_label
+        model_label = teorema["model"] or (pd.get("equipment_model") or "").strip() or (pd.get("equipment_type") or "").strip()
+        serial_found = teorema["serial"] or p_serial or raw_q
+        size_kb = round(int(pd.get("file_size") or 0) / 1024, 1)
+
+        if okey in orders_by_key:
+            existing = orders_by_key[okey]
+            if not existing["pdf_id"]:
+                existing["pdf_id"] = pd["id"]
+                existing["pdf_filename"] = pd.get("filename") or ""
+                existing["size_kb"] = size_kb
+            # Prefere Fantasia específica (ex: LOJA 03 HIPER PONTA NEGRA) sobre razão social genérica (SUPERMERCADOS DB LTDA)
+            if teorema["fantasia"] and (
+                not existing["store_name"]
+                or "SUPERMERCADOS DB" in existing["store_name"].upper()
+            ):
+                existing["store_name"] = teorema["fantasia"]
+            if teorema["sector"] and not existing["sector"]:
+                existing["sector"] = teorema["sector"]
+            if teorema["inmetro"] and not existing["inmetro_seal"]:
+                existing["inmetro_seal"] = teorema["inmetro"]
+            if teorema["report"] and not existing["technical_report"]:
+                existing["technical_report"] = teorema["report"]
+            if teorema["defect"] and not existing["defect"]:
+                existing["defect"] = teorema["defect"]
+            if existing["source"] == "esteira":
+                existing["source"] = "esteira+pdf"
+            if sort_ts > existing["sort_ts"]:
+                existing["sort_ts"] = sort_ts
+                if date_br:
+                    existing["date_br"] = date_br
+        else:
+            orders_by_key[okey] = {
+                "os_number": os_num,
+                "date_br": date_br,
+                "sort_ts": sort_ts,
+                "store_name": store_label,
+                "client_name": client_label,
+                "model": model_label,
+                "serial_number": serial_found,
+                "sector": teorema["sector"],
+                "inmetro_seal": teorema["inmetro"],
+                "stage_label": "",
+                "tech_name": "",
+                "defect": teorema["defect"] or (pd.get("reported_defect") or "").strip(),
+                "technical_report": teorema["report"],
+                "public_os_url": "",
+                "pdf_id": pd["id"],
+                "pdf_filename": pd.get("filename") or "",
+                "size_kb": size_kb,
+                "source": "pdf",
+            }
+
+        if pd["id"] not in seen_pdf_ids:
+            seen_pdf_ids.add(pd["id"])
+            pdf_items_for_send.append({
+                "id": pd["id"],
+                "os_number": os_num,
+                "client_name": store_label or client_label,
+                "filename": pd.get("filename") or "",
+                "size_kb": size_kb,
+                "date_br": date_br,
+                "sort_ts": sort_ts,
+            })
+
+    orders = sorted(orders_by_key.values(), key=lambda o: (o["sort_ts"], _only_digits(o["os_number"])), reverse=True)
+    orders_out = orders[:limit]
+    pdf_items_for_send.sort(key=lambda x: x["sort_ts"], reverse=True)
+
+    # Identifica a loja principal (mais recente) e lista todas as lojas distintas já vistas nesta série
+    all_stores: list[str] = []
+    seen_store_keys: set[str] = set()
+    for o in orders:
+        st = (o.get("store_name") or o.get("client_name") or "").strip()
+        sk = _norm(st)
+        if st and sk not in seen_store_keys:
+            seen_store_keys.add(sk)
+            all_stores.append(st)
+
+    top = orders_out[0] if orders_out else {}
+    store_summary = {
+        "store_name": top.get("store_name") or top.get("client_name") or "",
+        "client_name": top.get("client_name") or "",
+        "model": next((o["model"] for o in orders_out if o.get("model")), ""),
+        "sector": next((o["sector"] for o in orders_out if o.get("sector")), ""),
+        "inmetro_seal": next((o["inmetro_seal"] for o in orders_out if o.get("inmetro_seal")), ""),
+        "serial_number": next((o["serial_number"] for o in orders_out if o.get("serial_number")), raw_q),
+        "all_stores_seen": all_stores[:5],
+        "multiple_stores": len(all_stores) > 1,
+    }
+
+    return {
+        "serial": raw_q,
+        "found": len(orders_out) > 0,
+        "total_orders": len(orders),
+        "store": store_summary,
+        "orders": orders_out,
+        "pdf_items": pdf_items_for_send[:8],
+        "stats": get_library_stats(),
+    }

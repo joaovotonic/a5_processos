@@ -190,6 +190,29 @@ class TestChatwootIntegration(unittest.TestCase):
         self.assertTrue(r_dl.data.startswith(b"%PDF-"))
         r_dl.close()
 
+        # Testa /api/integration/serial-lookup com PDF contendo "No Equip." e "Fantasia" do Teorema
+        with connect() as conn:
+            conn.execute(
+                "UPDATE pdf_library SET serial_number = '11439999', search_text = ? WHERE id = ?",
+                (
+                    "099202 supermercados db ltda fantasia : loja 21 hiper db compensa - telefone : 92 3333 no equip. : 11439999 marca / modelo : toledo - prix 5 azul capacidade : 30 kg end. rede : acougue patrimonio : sem no inmetro : 99887766 defeito : falha na impressao . laudo tecnico : cabeca termica trocada",
+                    d2["id"],
+                ),
+            )
+
+        r_ser_unauth = self.client.get("/api/integration/serial-lookup?serial=11439999")
+        self.assertEqual(r_ser_unauth.status_code, 401)
+
+        r_ser = self.client.get("/api/integration/serial-lookup?serial=11439999", headers=hdr)
+        self.assertEqual(r_ser.status_code, 200)
+        ser_data = r_ser.get_json()
+        self.assertTrue(ser_data["success"])
+        self.assertTrue(ser_data["found"])
+        self.assertEqual(ser_data["store"]["store_name"], "LOJA 21 HIPER DB COMPENSA")
+        self.assertEqual(ser_data["store"]["sector"], "ACOUGUE")
+        self.assertEqual(ser_data["store"]["inmetro_seal"], "99887766")
+        self.assertGreaterEqual(len(ser_data["orders"]), 1)
+
         # Limpa registros de teste da biblioteca local
         from kanban.services.pdf_library import resolve_safe_pdf_path
 
