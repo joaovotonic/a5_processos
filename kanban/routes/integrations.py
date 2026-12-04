@@ -532,3 +532,35 @@ def api_pdf_library_download(pdf_id: int):
         as_attachment=True,
         download_name=filename,
     )
+
+
+@bp.route("/api/integration/scale-serial-test", methods=["POST"])
+def api_integration_scale_serial_test():
+    """
+    Recebe o resultado do teste de comunicação RS-232 do PC da TV (Toledo 8217 @ 2400 bps)
+    e dispara o aviso gigante + locução neural Edge-TTS na TV da oficina.
+    """
+    if not _is_authorized_integration_read():
+        return jsonify({"success": False, "error": "Token ou sessão inválida."}), 401
+
+    from .. import realtime
+
+    body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict):
+        return jsonify({"success": False, "error": "JSON inválido."}), 400
+
+    payload = realtime.announce_scale_test(
+        ok=bool(body.get("ok")),
+        status=body.get("status") or ("stable" if body.get("ok") else "timeout"),
+        weight_kg=body.get("weight_kg"),
+        weight_formatted=body.get("weight_formatted") or "",
+        port=body.get("port") or "",
+        baudrate=body.get("baudrate") or 2400,
+        raw_text=body.get("raw_text") or "",
+        raw_hex=body.get("raw_hex") or "",
+        message=body.get("message") or "",
+        model=body.get("model") or "8217",
+        test_id=body.get("test_id") or "",
+    )
+    return jsonify({"success": True, "announcement": payload})
+

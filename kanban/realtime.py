@@ -251,3 +251,115 @@ def emit_tv_mini_alert(os_number, client_name, label_name, color="#EF4444"):
     _emit_safe("tv_mini_alert", payload)
 
 
+def format_scale_weight_speech(
+    weight_kg: float | None,
+    status: str = "stable",
+    ok: bool = True,
+    model: str = "8217",
+) -> str:
+    """Formata a locução natural em Português do Brasil para o teste serial de balança na TV."""
+    clean_model = str(model or "8217").strip() or "8217"
+    st = str(status or "").strip().lower()
+
+    if not ok:
+        if st == "no_port":
+            return "Atenção! Conversor USB serial não detectado no computador da TV."
+        if st == "framing_error":
+            return f"Atenção! Sinal recebido com ruído na balança {clean_model}. Confira a velocidade 2400."
+        return f"Atenção! Sem comunicação com a balança {clean_model} na porta serial."
+
+    if st == "unstable":
+        return f"Comunicação {clean_model} OK! Peso instável no prato, aguarde estabilizar."
+    if st == "overload":
+        return f"Comunicação {clean_model} OK! Sobrecarga na balança."
+    if st == "negative":
+        if weight_kg is not None:
+            total_g = abs(int(round(float(weight_kg) * 1000)))
+            kg, g = divmod(total_g, 1000)
+            if kg and g:
+                val = f"menos {kg} {'quilo' if kg == 1 else 'quilos'} e {g} {'grama' if g == 1 else 'gramas'}"
+            elif kg:
+                val = f"menos {kg} {'quilo' if kg == 1 else 'quilos'}"
+            else:
+                val = f"menos {g} {'grama' if g == 1 else 'gramas'}"
+            return f"Comunicação {clean_model} OK! Peso negativo: {val}."
+        return f"Comunicação {clean_model} OK! Peso negativo na balança."
+    if st == "raw" or weight_kg is None:
+        return f"Comunicação {clean_model} OK! Dados recebidos na porta serial."
+
+    total_g = int(round(float(weight_kg) * 1000))
+    if total_g == 0:
+        return f"Comunicação {clean_model} OK! Balança zerada, zero quilos."
+
+    neg_prefix = "menos " if total_g < 0 else ""
+    kg, g = divmod(abs(total_g), 1000)
+    if kg and g:
+        val = f"{neg_prefix}{kg} {'quilo' if kg == 1 else 'quilos'} e {g} {'grama' if g == 1 else 'gramas'}"
+    elif kg:
+        val = f"{neg_prefix}{kg} {'quilo' if kg == 1 else 'quilos'}"
+    else:
+        val = f"{neg_prefix}{g} {'grama' if g == 1 else 'gramas'}"
+    return f"Comunicação {clean_model} OK! Peso: {val}."
+
+
+def announce_scale_test(
+    ok: bool,
+    status: str = "stable",
+    weight_kg: float | None = None,
+    weight_formatted: str = "",
+    port: str = "",
+    baudrate: int = 2400,
+    raw_text: str = "",
+    raw_hex: str = "",
+    message: str = "",
+    model: str = "8217",
+    test_id: str = "",
+):
+    """Emite o pop-up gigante + locução neural na TV para o teste de comunicação serial (ex.: Toledo 8217)."""
+    clean_model = str(model or "8217").strip()[:32] or "8217"
+    clean_status = str(status or ("stable" if ok else "timeout")).strip().lower()[:32]
+    clean_port = str(port or "").strip()[:32]
+    try:
+        clean_baud = int(baudrate or 2400)
+    except (TypeError, ValueError):
+        clean_baud = 2400
+
+    parsed_kg = None
+    if weight_kg is not None and weight_kg != "":
+        try:
+            parsed_kg = round(float(weight_kg), 4)
+        except (TypeError, ValueError):
+            parsed_kg = None
+
+    clean_weight_fmt = str(weight_formatted or "").strip()[:40]
+    if not clean_weight_fmt and parsed_kg is not None:
+        clean_weight_fmt = f"{parsed_kg:.3f}".replace(".", ",") + " kg"
+
+    tts_text = format_scale_weight_speech(
+        weight_kg=parsed_kg,
+        status=clean_status,
+        ok=bool(ok),
+        model=clean_model,
+    )
+
+    payload = {
+        "type": "scale_test",
+        "ok": bool(ok),
+        "status": clean_status,
+        "model": clean_model,
+        "weight_kg": parsed_kg,
+        "weight_formatted": clean_weight_fmt,
+        "port": clean_port,
+        "baudrate": clean_baud,
+        "raw_text": str(raw_text or "").strip()[:80],
+        "raw_hex": str(raw_hex or "").strip()[:120],
+        "message": str(message or "").strip()[:180],
+        "test_id": str(test_id or "").strip()[:64],
+        "is_urgent": not bool(ok),
+        "tts_text": tts_text,
+    }
+    _announce(payload, voice=VOICE_OFICINA)
+    return payload
+
+
+

@@ -392,6 +392,14 @@
                 <span>SOM PAUSADO P/ ALERTA</span>
             </div>
 
+            <button onclick="requestScaleSerialTest(true)" id="scaleTestBtn"
+                    class="hidden tv-pill-tile px-3 py-2 text-[11px] font-extrabold transition items-center gap-1.5 cursor-pointer hover:border-emerald-400"
+                    title="Testar comunicação serial da balança 8217 (Tecla C ou Ctrl+E)">
+                <span id="scaleTestDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <i data-lucide="scale" class="w-3.5 h-3.5 text-emerald-400"></i>
+                <span id="scaleTestLabel">8217 (C)</span>
+            </button>
+
             <div class="tv-pill-tile px-3 py-1 flex items-center gap-2">
                 <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-sky-400 to-sky-600 text-white flex items-center justify-center shadow-sm shadow-sky-500/30">
                     <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
@@ -929,9 +937,131 @@
         window.addEventListener("pointerdown", () => {
             unlockAudioEngine();
         });
-        window.addEventListener("keydown", () => {
+        window.addEventListener("keydown", (e) => {
             unlockAudioEngine();
+            const active = document.activeElement;
+            const tag = (active?.tagName || "").toUpperCase();
+            const isTyping = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || Boolean(active?.isContentEditable);
+            if (isTyping) return;
+
+            const keyLow = String(e.key || "").toLowerCase();
+            const isCKey = keyLow === "c" && !e.ctrlKey && !e.altKey && !e.metaKey;
+            const isCtrlE = keyLow === "e" && e.ctrlKey && !e.altKey && !e.metaKey;
+            if (isCKey || isCtrlE) {
+                if (scaleAgentAvailable || isCtrlE) {
+                    e.preventDefault();
+                }
+                requestScaleSerialTest(false);
+            }
         });
+
+        // === TESTE SERIAL RS-232 DA BALANÇA TOLEDO 8217 (AGENTE LOCAL 127.0.0.1:8217) ===
+        const SCALE_AGENT_URL = "http://127.0.0.1:8217";
+        let scaleAgentAvailable = false;
+        let scaleTestBusy = false;
+        let lastHandledScaleTestId = "";
+
+        async function pollScaleAgentStatus() {
+            const btn = document.getElementById("scaleTestBtn");
+            const dot = document.getElementById("scaleTestDot");
+            const lbl = document.getElementById("scaleTestLabel");
+            try {
+                const ctrl = new AbortController();
+                const t = setTimeout(() => ctrl.abort(), 1500);
+                const res = await fetch(`${SCALE_AGENT_URL}/status`, { method: "GET", signal: ctrl.signal });
+                clearTimeout(t);
+                if (!res.ok) throw new Error("status");
+                const data = await res.json();
+                scaleAgentAvailable = true;
+                if (btn) {
+                    btn.classList.remove("hidden");
+                    btn.classList.add("flex");
+                }
+                if (dot) {
+                    dot.className = data.port
+                        ? "w-2 h-2 rounded-full bg-emerald-400"
+                        : "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+                }
+                if (lbl) {
+                    lbl.textContent = data.port ? `8217 • ${data.port} (C)` : "8217 • Sem USB (C)";
+                }
+                refreshLucide();
+            } catch {
+                scaleAgentAvailable = false;
+                if (btn) {
+                    btn.classList.add("hidden");
+                    btn.classList.remove("flex");
+                }
+            }
+        }
+        pollScaleAgentStatus();
+        setInterval(pollScaleAgentStatus, 20000);
+
+        function showScaleReadingBanner(text) {
+            const alertEl = document.getElementById("tvMiniAlert");
+            const innerEl = document.getElementById("tvMiniAlertInner");
+            const iconBox = document.getElementById("tvMiniAlertIconBox");
+            const catEl = document.getElementById("tvMiniAlertCategory");
+            const msgEl = document.getElementById("tvMiniAlertMessage");
+            if (!alertEl || !innerEl) return;
+            innerEl.style.background = "linear-gradient(135deg, #0284C7, #0369A1)";
+            iconBox.textContent = "⚖️";
+            catEl.innerHTML = `<span class="px-2 py-0.5 rounded-full bg-black/25 text-sky-100">TESTE SERIAL RS-232 • 2400 BPS</span>`;
+            msgEl.textContent = text || "Enviando ENQ (0x05) para a balança 8217...";
+            alertEl.classList.remove("-translate-y-36", "opacity-0");
+            alertEl.classList.add("translate-y-0", "opacity-100");
+            if (tvMiniAlertTimer) clearTimeout(tvMiniAlertTimer);
+            tvMiniAlertTimer = setTimeout(() => {
+                alertEl.classList.remove("translate-y-0", "opacity-100");
+                alertEl.classList.add("-translate-y-36", "opacity-0");
+            }, 3500);
+        }
+
+        async function requestScaleSerialTest(manualClick = false) {
+            if (scaleTestBusy) return;
+            scaleTestBusy = true;
+            if (scaleAgentAvailable || manualClick) {
+                registerActivity();
+                showScaleReadingBanner("Enviando comando ENQ (0x05) para a balança 8217...");
+            }
+            try {
+                const ctrl = new AbortController();
+                const t = setTimeout(() => ctrl.abort(), 6000);
+                const res = await fetch(`${SCALE_AGENT_URL}/read`, { method: "POST", signal: ctrl.signal });
+                clearTimeout(t);
+                const data = await res.json();
+                scaleAgentAvailable = true;
+                pollScaleAgentStatus();
+
+                const tid = String(data.test_id || "");
+                const fallbackTrigger = () => {
+                    if (tid && lastHandledScaleTestId === tid) return;
+                    if (tid) lastHandledScaleTestId = tid;
+                    triggerTvAnnouncement({ type: "scale_test", ...data });
+                };
+
+                if (data.announced_via_vps) {
+                    // Aguarda o evento oficial Socket.IO (que traz a locução neural Edge-TTS); se não chegar em 2.2s, exibe localmente
+                    setTimeout(fallbackTrigger, 2200);
+                } else {
+                    fallbackTrigger();
+                }
+            } catch {
+                if (manualClick) {
+                    triggerTvAnnouncement({
+                        type: "scale_test",
+                        ok: false,
+                        status: "agent_offline",
+                        model: "8217",
+                        baudrate: 2400,
+                        message: "Serviço serial local (127.0.0.1:8217) não está rodando neste PC.",
+                        tts_text: "Atenção! O serviço de leitura serial da balança não está ativo neste computador."
+                    });
+                }
+            } finally {
+                setTimeout(() => { scaleTestBusy = false; }, 500);
+            }
+        }
 
         socket.on("connect", () => {
             const dot = document.getElementById("tvLiveDot");
@@ -1099,6 +1229,16 @@
 
         socket.on("tv_announcement", (payload) => {
             registerActivity();
+            if (payload?.type === "scale_test") {
+                const tid = String(payload.test_id || "");
+                if (tid && lastHandledScaleTestId === tid) return;
+                if (tid) lastHandledScaleTestId = tid;
+                setFooterEvent(payload.ok
+                    ? `Teste Serial 8217 OK: ${payload.weight_formatted || payload.status || 'Comunicando'}`
+                    : `Teste Serial 8217: Sem resposta (${payload.port || 'COM'})`);
+                triggerTvAnnouncement(payload);
+                return;
+            }
             if (payload?.os_number) {
                 setFooterEvent(`Último aviso: O.S. ${payload.os_number} • ${payload.client_name || payload.tech_name || ''}`);
             } else if (payload?.tech_name) {
@@ -2858,7 +2998,7 @@
             }
             activeAnnouncement = true;
             setAudioDucking(true);
-            const isPriority = ["director_call", "call_alert", "support_alert"].includes(payload.type) || Boolean(payload.is_urgent);
+            const isPriority = ["director_call", "call_alert", "support_alert", "scale_test"].includes(payload.type) || Boolean(payload.is_urgent);
 
             const modal = document.getElementById("tvAnnouncementModal");
             const box = document.getElementById("tvAnnouncementBox");
@@ -2891,6 +3031,69 @@
                     ? `<span class="px-4 py-1.5 rounded-full bg-sky-400/20 border border-sky-400/40 text-sm font-bold text-sky-200">🎙️ Reproduzindo áudio da Diretoria...</span>`
                     : `<span class="px-4 py-1.5 rounded-full bg-sky-950/80 border border-sky-400/25 text-xs text-sky-100">${esc(payload.sender || 'Sr. Jacson')}</span>`;
                 playSynthesizedSound(isUrg ? "urgent" : "bell", true);
+            } else if (payload.type === "scale_test") {
+                const ok = Boolean(payload.ok);
+                const st = String(payload.status || "").toLowerCase();
+                const model = esc(payload.model || "8217");
+                const portStr = payload.port ? esc(payload.port) : "USB-Serial";
+                const baudStr = esc(String(payload.baudrate || 2400));
+                const isWarnOk = ok && ["unstable", "negative", "overload"].includes(st);
+
+                if (ok) {
+                    const borderCls = isWarnOk ? "border-amber-400" : "border-emerald-400";
+                    const iconWrapCls = isWarnOk ? "bg-amber-500/20 border-amber-400/45 text-amber-300" : "bg-emerald-500/20 border-emerald-400/45 text-emerald-400";
+                    const badgeCls = isWarnOk ? "bg-amber-400 text-slate-950" : "bg-emerald-400 text-slate-950";
+                    const subCls = isWarnOk ? "text-amber-300" : "text-emerald-300";
+                    box.className = `ann-spring max-w-4xl w-full rounded-[28px] p-8 md:p-12 text-center border-2 ${borderCls} bg-[#071525] shadow-xl`;
+                    icon.innerHTML = `<div class="w-20 h-20 mx-auto rounded-2xl ${iconWrapCls} border-2 flex items-center justify-center"><i data-lucide="${isWarnOk ? 'scale' : 'check-circle-2'}" class="w-12 h-12"></i></div>`;
+                    badge.textContent = `✅ COMUNICAÇÃO SERIAL ${model} OK`;
+                    badge.className = `inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-mono font-black uppercase tracking-widest ${badgeCls}`;
+
+                    if (st === "unstable") {
+                        title.textContent = "PESO INSTÁVEL";
+                        subtitle.textContent = payload.message || "COMUNICANDO CERTINHO • AGUARDE ESTABILIZAR O PRATO";
+                    } else if (st === "overload") {
+                        title.textContent = "SOBRECARGA";
+                        subtitle.textContent = payload.message || "COMUNICANDO CERTINHO • PESO ACIMA DA CAPACIDADE";
+                    } else if (st === "negative") {
+                        title.textContent = payload.weight_formatted || "PESO NEGATIVO";
+                        subtitle.textContent = payload.message || "COMUNICANDO CERTINHO • PRATO ABAIXO DE ZERO";
+                    } else if (st === "raw") {
+                        title.textContent = payload.raw_text || "SINAL RECEBIDO";
+                        subtitle.textContent = payload.message || "BALANÇA COMUNICANDO CERTINHO!";
+                    } else {
+                        const isZero = payload.weight_kg === 0 || payload.weight_formatted === "0,000 kg";
+                        title.textContent = payload.weight_formatted || "0,000 kg";
+                        subtitle.textContent = payload.message || (isZero ? "COMUNICANDO CERTINHO • BALANÇA ZERADA" : "BALANÇA COMUNICANDO CERTINHO!");
+                    }
+                    subtitle.className = `text-2xl md:text-3xl font-extrabold ${subCls} uppercase mb-4 break-words`;
+                    const chips = [`<span class="px-4 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-400/30 text-sm font-mono text-emerald-100">🔌 ${portStr} • ${baudStr} bps • 8N1</span>`];
+                    if (payload.raw_text) {
+                        chips.push(`<span class="px-4 py-1.5 rounded-full bg-sky-950/80 border border-sky-400/25 text-sm font-mono text-sky-100">📦 ${esc(payload.raw_text)}</span>`);
+                    }
+                    extra.innerHTML = chips.join("");
+                    playSynthesizedSound("victory", true);
+                } else {
+                    box.className = "ann-spring max-w-4xl w-full rounded-[28px] p-8 md:p-12 text-center border-2 border-rose-500 bg-[#071525] shadow-xl";
+                    icon.innerHTML = `<div class="w-20 h-20 mx-auto rounded-2xl bg-rose-500/20 border-2 border-rose-400/45 flex items-center justify-center text-rose-400"><i data-lucide="alert-octagon" class="w-12 h-12"></i></div>`;
+                    badge.textContent = `⚠️ SEM COMUNICAÇÃO — ${model}`;
+                    badge.className = "inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-mono font-black uppercase tracking-widest bg-rose-500 text-white";
+                    title.textContent = st === "no_port"
+                        ? "CONVERSOR USB OFF"
+                        : st === "framing_error"
+                            ? "ERRO DE VELOCIDADE"
+                            : st === "agent_offline"
+                                ? "AGENTE SERIAL OFF"
+                                : "SEM RESPOSTA";
+                    subtitle.textContent = payload.message || "Verifique o cabo RS-232, protocolo P05 e velocidade 2400";
+                    subtitle.className = "text-2xl md:text-3xl font-extrabold text-rose-300 uppercase mb-4 break-words";
+                    const chips = [`<span class="px-4 py-1.5 rounded-full bg-rose-950/80 border border-rose-400/30 text-sm font-mono text-rose-100">🔌 ${portStr} • ${baudStr} bps • ENQ (0x05)</span>`];
+                    if (payload.raw_hex) {
+                        chips.push(`<span class="px-4 py-1.5 rounded-full bg-slate-900/90 border border-rose-400/25 text-xs font-mono text-rose-200">HEX: ${esc(payload.raw_hex)}</span>`);
+                    }
+                    extra.innerHTML = chips.join("");
+                    playSynthesizedSound("urgent", true);
+                }
             } else if (payload.type === "new_arrival") {
                 const stageLow = String(payload.stage || "").toLowerCase();
                 const isApr = stageLow.includes("aprovad");
@@ -2941,6 +3144,15 @@
                         scheduleClose(700);
                     };
                     setTimeout(() => voiceAudio.play().catch(() => {}), 350);
+                } catch {}
+            } else if (payload.tts_text && !tvMuted && "speechSynthesis" in window) {
+                try {
+                    window.speechSynthesis.cancel();
+                    const u = new SpeechSynthesisUtterance(String(payload.tts_text));
+                    u.lang = "pt-BR";
+                    u.rate = 1.02;
+                    u.onend = () => scheduleClose(900);
+                    setTimeout(() => window.speechSynthesis.speak(u), 350);
                 } catch {}
             }
 
