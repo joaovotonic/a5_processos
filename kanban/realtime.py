@@ -362,4 +362,95 @@ def announce_scale_test(
     return payload
 
 
+def emit_mgv_load_progress(model: str, ip: str, address: int | str, message: str = ""):
+    """Mostra faixa azul discreta no topo da TV assim que uma balança Prix entra na rede e inicia carga MGV 7."""
+    clean_model = str(model or "Balança Prix").strip()[:60]
+    clean_ip = str(ip or "").strip()[:32]
+    clean_addr = str(address or "").strip().zfill(2)[:6]
+    _emit_safe("tv_mgv_progress", {
+        "model": clean_model,
+        "ip": clean_ip,
+        "address": clean_addr,
+        "message": str(message or "").strip()[:180] or f"{clean_model} ({clean_ip}) detectada na rede! Enviando carga MGV 7...",
+    })
+
+
+def announce_mgv_load(
+    ok: bool,
+    model: str = "Prix 5",
+    ip: str = "",
+    address: int | str = "",
+    port: int = 9000,
+    duration_s: float | None = None,
+    firmware: str = "",
+    display_message: str = "TESTE REALIZADO COM SUCESSO",
+    status_code: int | None = None,
+    status_label: str = "",
+    message: str = "",
+):
+    """Emite o pop-up gigante + locução neural na TV ao concluir (ou falhar) a carga automática MGV 7."""
+    clean_model = str(model or "Balança Prix").strip()[:60]
+    clean_ip = str(ip or "").strip()[:32]
+    clean_addr = str(address or "").strip().zfill(2)[:6] if str(address or "").strip() else ""
+    last_octet = clean_ip.split(".")[-1] if "." in clean_ip else clean_ip
+    clean_fw = str(firmware or "").strip()[:24]
+    clean_disp = str(display_message or "TESTE REALIZADO COM SUCESSO").strip()[:80]
+    clean_label = str(status_label or ("Sucesso na comunicação" if ok else "Falha na comunicação")).strip()[:80]
+
+    speech_model = (
+        clean_model
+        .replace("Prix4", "Prix 4")
+        .replace("(V7.xx)", "versão 7")
+        .replace("(V8.xx)", "versão 8")
+        .replace("(V9.xx)", "versão 9")
+        .replace("(V8.0)", "versão 8")
+        .replace("(V9.0)", "versão 9")
+        .replace("(V8.6)", "versão 8 ponto 6")
+        .replace("(V8.8)", "versão 8 ponto 8")
+        .replace("(V8.9)", "versão 8 ponto 9")
+    )
+
+    if ok:
+        tts_text = (
+            f"Carga concluída com sucesso na {speech_model}, IP {last_octet}! "
+            f"Produto código 1 e mensagem gravados no visor."
+        )
+    elif status_code == 15:
+        tts_text = (
+            f"Atenção! A balança {speech_model}, IP {last_octet}, precisa de atualização de firmware no MGV 7."
+        )
+    else:
+        tts_text = (
+            f"Atenção! Falha na carga da {speech_model}, IP {last_octet}. "
+            f"Verifique o endereço {clean_addr or ''} e o modelo configurado."
+        )
+
+    parsed_dur = None
+    if duration_s is not None and duration_s != "":
+        try:
+            parsed_dur = round(float(duration_s), 1)
+        except (TypeError, ValueError):
+            parsed_dur = None
+
+    payload = {
+        "type": "mgv_load",
+        "ok": bool(ok),
+        "model": clean_model,
+        "ip": clean_ip,
+        "address": clean_addr,
+        "port": int(port or 9000),
+        "duration_s": parsed_dur,
+        "firmware": clean_fw,
+        "display_message": clean_disp,
+        "status_code": status_code,
+        "status_label": clean_label,
+        "message": str(message or "").strip()[:180],
+        "is_urgent": not bool(ok),
+        "tts_text": tts_text,
+    }
+    _announce(payload, voice=VOICE_OFICINA)
+    return payload
+
+
+
 

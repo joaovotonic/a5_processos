@@ -1239,6 +1239,13 @@
                 triggerTvAnnouncement(payload);
                 return;
             }
+            if (payload?.type === "mgv_load") {
+                setFooterEvent(payload.ok
+                    ? `Carga MGV 7 OK: ${payload.model || 'Prix'} (${payload.ip || ''})`
+                    : `Falha Carga MGV 7: ${payload.model || 'Prix'} (${payload.ip || ''})`);
+                triggerTvAnnouncement(payload);
+                return;
+            }
             if (payload?.os_number) {
                 setFooterEvent(`Último aviso: O.S. ${payload.os_number} • ${payload.client_name || payload.tech_name || ''}`);
             } else if (payload?.tech_name) {
@@ -1248,6 +1255,26 @@
         });
 
         let tvMiniAlertTimer = null;
+        socket.on("tv_mgv_progress", (payload) => {
+            registerActivity();
+            const alertEl = document.getElementById("tvMiniAlert");
+            const innerEl = document.getElementById("tvMiniAlertInner");
+            const iconBox = document.getElementById("tvMiniAlertIconBox");
+            const catEl = document.getElementById("tvMiniAlertCategory");
+            const msgEl = document.getElementById("tvMiniAlertMessage");
+            if (!alertEl || !innerEl) return;
+            innerEl.style.background = "linear-gradient(135deg, #0284C7, #0369A1)";
+            iconBox.textContent = "🌐";
+            catEl.innerHTML = `<span class="px-2 py-0.5 rounded-full bg-black/25 text-sky-100">MGV 7 AUTO-CARGA • IP ${esc(payload.ip || '')} • END. ${esc(payload.address || '')}</span>`;
+            msgEl.textContent = payload.message || `Enviando carga automática para ${payload.model || 'balança'}...`;
+            alertEl.classList.remove("-translate-y-36", "opacity-0");
+            alertEl.classList.add("translate-y-0", "opacity-100");
+            if (tvMiniAlertTimer) clearTimeout(tvMiniAlertTimer);
+            tvMiniAlertTimer = setTimeout(() => {
+                alertEl.classList.remove("translate-y-0", "opacity-100");
+                alertEl.classList.add("-translate-y-36", "opacity-0");
+            }, 9000);
+        });
         socket.on("tv_mini_alert", (payload) => {
             registerActivity();
             if (payload?.os_number) {
@@ -2998,7 +3025,7 @@
             }
             activeAnnouncement = true;
             setAudioDucking(true);
-            const isPriority = ["director_call", "call_alert", "support_alert", "scale_test"].includes(payload.type) || Boolean(payload.is_urgent);
+            const isPriority = ["director_call", "call_alert", "support_alert", "scale_test", "mgv_load"].includes(payload.type) || Boolean(payload.is_urgent);
 
             const modal = document.getElementById("tvAnnouncementModal");
             const box = document.getElementById("tvAnnouncementBox");
@@ -3090,6 +3117,53 @@
                     const chips = [`<span class="px-4 py-1.5 rounded-full bg-rose-950/80 border border-rose-400/30 text-sm font-mono text-rose-100">🔌 ${portStr} • ${baudStr} bps • ENQ (0x05)</span>`];
                     if (payload.raw_hex) {
                         chips.push(`<span class="px-4 py-1.5 rounded-full bg-slate-900/90 border border-rose-400/25 text-xs font-mono text-rose-200">HEX: ${esc(payload.raw_hex)}</span>`);
+                    }
+                    extra.innerHTML = chips.join("");
+                    playSynthesizedSound("urgent", true);
+                }
+            } else if (payload.type === "mgv_load") {
+                const ok = Boolean(payload.ok);
+                const model = esc(payload.model || "Balança Prix");
+                const ipStr = esc(payload.ip || "");
+                const addrStr = esc(payload.address || "");
+                const durStr = (payload.duration_s !== null && payload.duration_s !== undefined && payload.duration_s !== "")
+                    ? `${String(payload.duration_s).replace(".", ",")}s`
+                    : "";
+                if (ok) {
+                    box.className = "ann-spring max-w-4xl w-full rounded-[28px] p-8 md:p-12 text-center border-2 border-emerald-400 bg-[#071525] shadow-xl";
+                    icon.innerHTML = `<div class="w-20 h-20 mx-auto rounded-2xl bg-emerald-500/20 border-2 border-emerald-400/45 flex items-center justify-center text-emerald-400"><i data-lucide="wifi" class="w-12 h-12"></i></div>`;
+                    badge.textContent = "✅ CARGA AUTOMÁTICA MGV 7 OK";
+                    badge.className = "inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-mono font-black uppercase tracking-widest bg-emerald-400 text-slate-950";
+                    title.textContent = payload.model || "BALANÇA PRIX";
+                    subtitle.textContent = payload.message || "CARGA ENVIADA COM SUCESSO! PRODUTO CÓD. 1 E VISOR GRAVADOS";
+                    subtitle.className = "text-2xl md:text-3xl font-extrabold text-emerald-300 uppercase mb-4 break-words";
+                    const chips = [
+                        `<span class="px-4 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-400/30 text-sm font-mono text-emerald-100">🌐 ${ipStr}:${esc(String(payload.port || 9000))}${addrStr ? ' • End. ' + addrStr : ''}</span>`
+                    ];
+                    if (durStr) {
+                        chips.push(`<span class="px-4 py-1.5 rounded-full bg-sky-950/80 border border-sky-400/25 text-sm font-mono text-sky-100">⚡ ${esc(durStr)}</span>`);
+                    }
+                    if (payload.firmware) {
+                        chips.push(`<span class="px-4 py-1.5 rounded-full bg-sky-950/80 border border-sky-400/25 text-sm font-mono text-sky-100">🧩 FW ${esc(payload.firmware)}</span>`);
+                    }
+                    if (payload.display_message) {
+                        chips.push(`<span class="px-4 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-sm font-bold text-emerald-200">📟 Visor: ${esc(payload.display_message)}</span>`);
+                    }
+                    extra.innerHTML = chips.join("");
+                    playSynthesizedSound("victory", true);
+                } else {
+                    box.className = "ann-spring max-w-4xl w-full rounded-[28px] p-8 md:p-12 text-center border-2 border-rose-500 bg-[#071525] shadow-xl";
+                    icon.innerHTML = `<div class="w-20 h-20 mx-auto rounded-2xl bg-rose-500/20 border-2 border-rose-400/45 flex items-center justify-center text-rose-400"><i data-lucide="wifi-off" class="w-12 h-12"></i></div>`;
+                    badge.textContent = "⚠️ FALHA NA CARGA MGV 7";
+                    badge.className = "inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-mono font-black uppercase tracking-widest bg-rose-500 text-white";
+                    title.textContent = payload.model || "BALANÇA PRIX";
+                    subtitle.textContent = payload.message || payload.status_label || `FALHA NA COMUNICAÇÃO — CONFIRA END. ${addrStr || 'C14'} E MODELO`;
+                    subtitle.className = "text-2xl md:text-3xl font-extrabold text-rose-300 uppercase mb-4 break-words";
+                    const chips = [
+                        `<span class="px-4 py-1.5 rounded-full bg-rose-950/80 border border-rose-400/30 text-sm font-mono text-rose-100">🌐 ${ipStr}:${esc(String(payload.port || 9000))}${addrStr ? ' • End. ' + addrStr : ''}</span>`
+                    ];
+                    if (payload.status_label) {
+                        chips.push(`<span class="px-4 py-1.5 rounded-full bg-slate-900/90 border border-rose-400/25 text-xs font-mono text-rose-200">${esc(payload.status_label)}</span>`);
                     }
                     extra.innerHTML = chips.join("");
                     playSynthesizedSound("urgent", true);

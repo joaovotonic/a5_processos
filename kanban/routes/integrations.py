@@ -564,3 +564,45 @@ def api_integration_scale_serial_test():
     )
     return jsonify({"success": True, "announcement": payload})
 
+
+@bp.route("/api/integration/mgv-load-event", methods=["POST"])
+def api_integration_mgv_load_event():
+    """
+    Recebe eventos da Carga Automática MGV 7 (detectou balança Prix na rede / carga concluída / falha)
+    e notifica a TV da oficina com aviso visual + locução neural Edge-TTS.
+    """
+    if not _is_authorized_integration_read():
+        return jsonify({"success": False, "error": "Token ou sessão inválida."}), 401
+
+    from .. import realtime
+
+    body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict):
+        return jsonify({"success": False, "error": "JSON inválido."}), 400
+
+    event_kind = str(body.get("event") or "result").strip().lower()
+    if event_kind == "started":
+        realtime.emit_mgv_load_progress(
+            model=body.get("model") or "Balança Prix",
+            ip=body.get("ip") or "",
+            address=body.get("address") or "",
+            message=body.get("message") or "",
+        )
+        return jsonify({"success": True, "event": "started"})
+
+    payload = realtime.announce_mgv_load(
+        ok=bool(body.get("ok")),
+        model=body.get("model") or "Balança Prix",
+        ip=body.get("ip") or "",
+        address=body.get("address") or "",
+        port=int(body.get("port") or 9000),
+        duration_s=body.get("duration_s"),
+        firmware=body.get("firmware") or "",
+        display_message=body.get("display_message") or "TESTE REALIZADO COM SUCESSO",
+        status_code=body.get("status_code"),
+        status_label=body.get("status_label") or "",
+        message=body.get("message") or "",
+    )
+    return jsonify({"success": True, "event": "result", "announcement": payload})
+
+

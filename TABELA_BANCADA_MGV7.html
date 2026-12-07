@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tabela de IPs da Bancada — Carga Automática MGV 7 (A5 Tecnologia)</title>
+<style>
+  @page { size: A4 portrait; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #f1f5f9;
+    color: #0f172a;
+    margin: 0;
+    padding: 20px;
+  }
+  .sheet {
+    max-width: 780px;
+    margin: 0 auto;
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 28px 32px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+    border: 2px solid #0284c7;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 3px solid #0284c7;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .logo-box {
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    color: #fff;
+    font-weight: 900;
+    font-size: 28px;
+    padding: 10px 18px;
+    border-radius: 12px;
+    letter-spacing: 1px;
+  }
+  .title h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: #0f172a;
+  }
+  .title p {
+    margin: 3px 0 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0369a1;
+    text-transform: uppercase;
+  }
+  .print-btn {
+    background: #0284c7;
+    color: #fff;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .print-btn:hover { background: #0369a1; }
+  .params-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .param-card {
+    background: #f0f9ff;
+    border: 1.5px solid #7dd3fc;
+    border-radius: 10px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .param-card .lbl {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #0369a1;
+    letter-spacing: 0.5px;
+  }
+  .param-card .val {
+    font-family: Consolas, monospace;
+    font-size: 17px;
+    font-weight: 900;
+    color: #0f172a;
+    margin-top: 3px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 18px;
+    font-size: 15px;
+  }
+  thead th {
+    background: #0f172a;
+    color: #fff;
+    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 0.6px;
+    padding: 11px 12px;
+    text-align: left;
+  }
+  thead th.center, tbody td.center { text-align: center; }
+  tbody tr:nth-child(even) { background: #f8fafc; }
+  tbody td {
+    padding: 11px 12px;
+    border-bottom: 1.5px solid #cbd5e1;
+    font-weight: 700;
+  }
+  .addr-pill {
+    display: inline-block;
+    background: #0284c7;
+    color: #fff;
+    font-family: Consolas, monospace;
+    font-size: 18px;
+    font-weight: 900;
+    padding: 3px 14px;
+    border-radius: 8px;
+  }
+  .ip-code {
+    font-family: Consolas, monospace;
+    font-size: 18px;
+    font-weight: 900;
+    color: #0369a1;
+  }
+  .model-name {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .steps {
+    background: #ecfdf5;
+    border: 2px solid #10b981;
+    border-radius: 12px;
+    padding: 14px 18px;
+  }
+  .steps h2 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    text-transform: uppercase;
+    color: #065f46;
+  }
+  .steps ol {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    font-weight: 600;
+    color: #064e3b;
+  }
+  .footer {
+    margin-top: 14px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #475569;
+    font-weight: 700;
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .sheet { box-shadow: none; max-width: 100%; border-width: 2px; padding: 18px 22px; }
+    .print-btn { display: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="header">
+      <div class="brand">
+        <div class="logo-box">A5</div>
+        <div class="title">
+          <h1>Tabela de Rede — Carga Automática MGV 7</h1>
+          <p>A5 Tecnologia • Laboratório Técnico • Teste de Comunicação Ethernet</p>
+        </div>
+      </div>
+      <button class="print-btn" onclick="window.print()">🖨️ Imprimir A4</button>
+    </div>
+
+    <div class="params-grid">
+      <div class="param-card">
+        <div class="lbl">Máscara</div>
+        <div class="val">255.255.255.0</div>
+      </div>
+      <div class="param-card">
+        <div class="lbl">Porta TCP</div>
+        <div class="val">9000</div>
+      </div>
+      <div class="param-card">
+        <div class="lbl">Depto / Item Teste</div>
+        <div class="val">Dpt 2 • Cód. 1</div>
+      </div>
+      <div class="param-card">
+        <div class="lbl">Visor Esperado</div>
+        <div class="val" style="font-size:12px;">TESTE REALIZADO<br/>COM SUCESSO</div>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th class="center">Endereço (C14)</th>
+          <th>IP Fixo na Balança</th>
+          <th>Modelo / Versão no Visor</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="center"><span class="addr-pill">01</span></td>
+          <td class="ip-code">192.168.1.201</td>
+          <td class="model-name">Prix 4 Uno — Versão 7.xx</td>
+        </tr>
+        <tr>
+          <td class="center"><span class="addr-pill">02</span></td>
+          <td class="ip-code">192.168.1.202</td>
+          <td class="model-name">Prix 4 Uno — Versão 8.xx</td>
+        </tr>
+        <tr>
+          <td class="center"><span class="addr-pill">03</span></td>
+          <td class="ip-code">192.168.1.203</td>
+          <td class="model-name">Prix 4 Uno — Versão 9.xx</td>
+        </tr>
+        <tr>
+          <td class="center"><span class="addr-pill">04</span></td>
+          <td class="ip-code">192.168.1.204</td>
+          <td class="model-name">Prix 4 Due — Versão 8.0</td>
+        </tr>
+        <tr>
+          <td class="center"><span class="addr-pill">05</span></td>
+          <td class="ip-code">192.168.1.205</td>
+          <td class="model-name">Prix 5 Plus — Versão 8.6</td>
+        </tr>
+        <tr>
+          <td class="center"><span class="addr-pill">06</span></td>
+          <td class="ip-code">192.168.1.206</td>
+          <td class="model-name">Prix 5 Plus — Versão 8.8</td>
+        </tr>
+        <tr>
+          <td class="center"><span class="addr-pill">07</span></td>
+          <td class="ip-code">192.168.1.207</td>
+          <td class="model-name">Prix 6</td>
+        </tr>
+        <tr>
+          <td class="center"><span class="addr-pill">08</span></td>
+          <td class="ip-code">192.168.1.208</td>
+          <td class="model-name">Prix 6i</td>
+        </tr>
+        <tr>
+          <td class="center"><span class="addr-pill">09</span></td>
+          <td class="ip-code">192.168.1.209</td>
+          <td class="model-name">Prix 5 Plus — Versão 8.9</td>
+        </tr>
+        <tr>
+          <td class="center"><span class="addr-pill">10</span></td>
+          <td class="ip-code">192.168.1.210</td>
+          <td class="model-name">Prix 4 Due — Versão 9.0</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="steps">
+      <h2>✅ Como testar na bancada (100% automático)</h2>
+      <ol>
+        <li>Ligue a balança, confira o <strong>modelo e a versão</strong> exibidos na inicialização e ache a linha correspondente acima.</li>
+        <li>Configure na balança o <strong>Endereço (C14)</strong>, o <strong>IP Fixo</strong>, <strong>Máscara 255.255.255.0</strong> e <strong>Porta 9000</strong>.</li>
+        <li><strong>Espete o cabo de rede (RJ-45):</strong> em até 5 segundos a TV avisará no topo que iniciou a carga automática do MGV 7 e, ao concluir, abrirá o <strong>aviso verde com voz</strong>!</li>
+        <li>Confirme no visor a mensagem <strong>"TESTE REALIZADO COM SUCESSO"</strong> e digite o <strong>código 1</strong> (<em>TESTE A5 TECNOLOGIA — R$ 1,00</em>) para testar a impressão da etiqueta.</li>
+        <li>Para testar a próxima balança no mesmo IP, basta <strong>desconectar o cabo de rede por ~10 segundos</strong> e conectar a próxima.</li>
+      </ol>
+    </div>
+
+    <div class="footer">
+      <span>Servidor MGV 7: A5-LABORATÓRIO (LOJA_0001) • Produto teste: Cód. 1 (TESTE A5 TECNOLOGIA)</span>
+      <span>Balança 8217 (RS-232): Tecla C na TV @ 2400 bps</span>
+    </div>
+  </div>
+</body>
+</html>
