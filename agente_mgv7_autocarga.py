@@ -198,18 +198,22 @@ def probe_tcp_port(ip: str, port: int, timeout: float = TCP_TIMEOUT_S) -> bool:
 
 def enqueue_mgv7_load(bal_codigo: int) -> int:
     """
-    Enfileira carga oficial no MGV 7 (Item + Mensagem de Visor + Config) para o serviço `srvControle`.
+    Enfileira carga oficial no MGV 7 com todas as 15 opções padrão (idêntico à tela do MGV 7)
+    para o serviço `srvControle` transmitir em ~4s (apenas Item 1 + Mensagem de Visor).
     Retorna o CCO_CODIGO criado.
     """
     sql = (
         "INSERT INTO tbCfgComunicacao "
         "(CCO_TIPO, CCO_OPC_COMUNICACAO, CCO_PROGRAMA, CCO_DATA, CCO_SIMULTANEIDADE, "
         "CCO_NUM_TENTATIVAS, CCO_AGENDAMENTO, CCO_SOLICITANTE, CCO_PORTA_SERIAL, CCO_VERSAO) "
-        "VALUES (1, 3, 'MGV7', GETDATE(), 0, 2, 0, 'A5-AUTOCARGA', 0, ''); "
+        "VALUES (1, 3, 'MGV7', GETDATE(), 0, 5, 0, 'A5-AUTOCARGA', 0, ''); "
         "DECLARE @cco INT = SCOPE_IDENTITY(); "
         f"INSERT INTO tbCfgComunicacaoBal (CCO_CODIGO, BAL_CODIGO, ECB_CODIGO, CCB_TENTATIVA, CCB_PERC_PROGRESSO, CCB_TEMPOTRANSMISSAO) "
         f"VALUES (@cco, {int(bal_codigo)}, 1, 0, 0, 0); "
-        "INSERT INTO tbOpcoesComunicacao (TPD_CODIGO, OPC_VALOR, CCO_CODIGO) VALUES (3, 1, @cco), (13, 1, @cco), (26, 1, @cco); "
+        "INSERT INTO tbOpcoesComunicacao (TPD_CODIGO, OPC_VALOR, CCO_CODIGO) "
+        "VALUES (26,1,@cco),(3,1,@cco),(14,1,@cco),(13,1,@cco),(12,1,@cco),"
+        "(4,1,@cco),(5,1,@cco),(6,1,@cco),(7,1,@cco),(8,1,@cco),"
+        "(9,1,@cco),(10,1,@cco),(11,1,@cco),(16,1,@cco),(27,1,@cco); "
         "INSERT INTO tbFilaComunicacao (CCO_CODIGO, ECO_CODIGO, FLC_DATA, AGN_CODIGO) VALUES (@cco, 1, GETDATE(), NULL); "
         "SELECT @cco;"
     )
