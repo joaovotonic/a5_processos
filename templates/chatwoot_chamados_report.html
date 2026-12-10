@@ -253,20 +253,52 @@
         return true;
       });
 
+      const fmtDateTime = (iso, fallbackDate) => {
+        if (!iso) return { date: fallbackDate || "-", time: "" };
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return { date: fallbackDate || "-", time: "" };
+        return {
+          date: d.toLocaleDateString("pt-BR", { timeZone: "America/Manaus" }),
+          time: d.toLocaleTimeString("pt-BR", { timeZone: "America/Manaus", hour: "2-digit", minute: "2-digit" }),
+        };
+      };
+
       document.getElementById("ticketsBody").innerHTML = filtered.map((t) => {
         const isOpen = t.status === "aberto";
         const convUrl = `${CHATWOOT_ORIGIN}/app/accounts/1/conversations/${t.conversationId}`;
+        const dt = fmtDateTime(t.createdAt, t.dateKey);
+        const statusHtml = isOpen
+          ? `<button class="btn" style="padding:4px 9px;font-size:11px;background:rgba(52,211,153,0.16);border-color:#34d399;color:#34d399;" onclick="markChamadoDone(${Number(t.id)}, this)">✓ Marcar Atendido</button>`
+          : `<span class="pill pill-ok">Atendido</span>`;
         return `
           <tr>
-            <td class="num">${esc(t.dateKey || "-")}</td>
+            <td class="num"><div>${esc(dt.date)}</div><div style="color:var(--sky);font-size:11px;">${esc(dt.time)}</div></td>
             <td><a class="conv-link" href="${esc(convUrl)}" target="_top">#${esc(t.conversationId)}</a></td>
             <td><strong>${esc(t.store)}</strong><div style="color:var(--muted);font-size:11px;">${esc(t.sector)}</div></td>
             <td>${esc(t.model)}</td>
             <td class="num">${esc(t.serialNumber || "-")}</td>
             <td><span class="pill pill-def">${esc(t.defect)}</span><div style="margin-top:4px;color:var(--muted);font-size:11px;">${esc(t.text)}</div></td>
-            <td><span class="pill ${isOpen ? 'pill-open' : 'pill-ok'}">${isOpen ? 'Aberto' : 'Atendido'}</span></td>
+            <td>${statusHtml}</td>
           </tr>`;
       }).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:18px;">Nenhum chamado encontrado.</td></tr>`;
+    }
+
+    async function markChamadoDone(id, btnEl) {
+      if (!id) return;
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Salvando..."; }
+      try {
+        const res = await fetch(`/api/integration/chamados-report/mark-done?token=${encodeURIComponent(TOKEN)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id }),
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || "Erro");
+        await loadReport();
+      } catch (err) {
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = "✓ Marcar Atendido"; }
+        alert("Erro ao marcar como atendido: " + err.message);
+      }
     }
 
     async function loadReport() {

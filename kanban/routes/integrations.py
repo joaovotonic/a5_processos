@@ -642,4 +642,32 @@ def api_integration_chamados_report():
         return jsonify({"success": False, "error": f"Falha ao consultar estatísticas de chamados: {exc}"}), 502
 
 
+@bp.route("/api/integration/chamados-report/mark-done", methods=["POST"])
+def api_integration_chamados_mark_done():
+    """Marca um chamado específico como atendido diretamente pelo relatório no Chatwoot."""
+    if not _is_authorized_integration_read():
+        return jsonify({"success": False, "error": "Token ou sessão inválida."}), 401
+
+    body = request.get_json(silent=True) or {}
+    ticket_id = body.get("id")
+    if not ticket_id:
+        return jsonify({"success": False, "error": "Informe o ID do chamado."}), 400
+
+    bridge_base = os.environ.get("A5_CHATWOOT_BRIDGE_URL", "http://gemini-assistant:4000").strip().rstrip("/")
+    req = urllib.request.Request(
+        f"{bridge_base}/internal/chamados-mark-done",
+        data=json.dumps({"id": ticket_id}).encode("utf-8"),
+        method="POST",
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return jsonify({"success": True, **data})
+    except urllib.error.HTTPError as err:
+        return jsonify({"success": False, "error": f"Erro HTTP {err.code}"}), err.code
+    except Exception as exc:
+        return jsonify({"success": False, "error": f"Falha ao atualizar chamado: {exc}"}), 502
+
+
 
