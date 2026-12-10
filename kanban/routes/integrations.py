@@ -606,3 +606,40 @@ def api_integration_mgv_load_event():
     return jsonify({"success": True, "event": "result", "announcement": payload})
 
 
+@bp.route("/integracao/relatorio-chamados", methods=["GET"])
+def chatwoot_chamados_report_page():
+    """Dashboard App no Chatwoot com levantamento completo de chamados por loja, balanças distintas e defeitos."""
+    if not _is_authorized_integration_read():
+        return make_response("Acesso não autorizado ao relatório de chamados.", 401)
+
+    dash_token = compute_chatwoot_dashboard_token()
+    chatwoot_origin = os.environ.get("A5_CHATWOOT_PUBLIC_URL", config.CHATWOOT_PUBLIC_URL).strip().rstrip("/") or "https://chat.a5painel.cloud"
+    resp = make_response(
+        render_template(
+            "chatwoot_chamados_report.html",
+            dashboard_token=dash_token,
+            chatwoot_origin=chatwoot_origin,
+        )
+    )
+    resp.headers["X-Frame-Options"] = "ALLOWALL"
+    resp.headers["Content-Security-Policy"] = f"frame-ancestors 'self' {chatwoot_origin}"
+    return resp
+
+
+@bp.route("/api/integration/chamados-report", methods=["GET"])
+def api_integration_chamados_report():
+    """Proxy autenticado para os dados estruturados de chamados no gemini-assistant."""
+    if not _is_authorized_integration_read():
+        return jsonify({"success": False, "error": "Token ou sessão inválida."}), 401
+
+    bridge_base = os.environ.get("A5_CHATWOOT_BRIDGE_URL", "http://gemini-assistant:4000").strip().rstrip("/")
+    req = urllib.request.Request(f"{bridge_base}/internal/chamados-stats", method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return jsonify({"success": True, **data})
+    except Exception as exc:
+        return jsonify({"success": False, "error": f"Falha ao consultar estatísticas de chamados: {exc}"}), 502
+
+
+

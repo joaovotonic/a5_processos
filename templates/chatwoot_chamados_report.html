@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Relatório de Chamados — A5 Tecnologia</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --card: #111b2e;
+    --border: #1e2d4a;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --sky: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+  }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 { margin: 0; font-size: 17px; font-weight: 800; color: #fff; }
+  .topbar p { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    background: #172540;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn:hover { border-color: var(--sky); color: #fff; }
+  .btn-primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .kpi .lbl { font-size: 10.5px; text-transform: uppercase; color: var(--muted); font-weight: 700; letter-spacing: 0.4px; }
+  .kpi .val { font-size: 24px; font-weight: 900; margin-top: 4px; color: #fff; font-variant-numeric: tabular-nums; }
+  .kpi.sky .val { color: var(--sky); }
+  .kpi.emerald .val { color: var(--emerald); }
+  .kpi.amber .val { color: var(--amber); }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    overflow: hidden;
+  }
+  .panel h2 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--sky);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .bar-row { margin-bottom: 8px; }
+  .bar-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 3px; }
+  .bar-track { height: 7px; background: #0b1220; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8); border-radius: 999px; }
+  .bar-fill.amber { background: linear-gradient(90deg, #d97706, #fbbf24); }
+  .bar-fill.emerald { background: linear-gradient(90deg, #059669, #34d399); }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  input, select {
+    background: #0b1220;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  input { flex: 1 1 200px; }
+  .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead th {
+    position: sticky;
+    top: 0;
+    background: #0f172a;
+    color: var(--muted);
+    text-align: left;
+    padding: 8px 10px;
+    font-size: 11px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody td {
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(30, 45, 74, 0.55);
+    vertical-align: top;
+  }
+  tbody tr:hover { background: rgba(56, 189, 248, 0.06); }
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+  }
+  .pill-ok { background: rgba(52, 211, 153, 0.15); color: var(--emerald); }
+  .pill-open { background: rgba(251, 191, 36, 0.15); color: var(--amber); }
+  .pill-def { background: rgba(56, 189, 248, 0.15); color: var(--sky); }
+  .num { font-family: Consolas, monospace; font-weight: 800; }
+  a.conv-link { color: var(--sky); text-decoration: none; font-weight: 700; }
+  a.conv-link:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <h1>📊 Levantamento de Chamados — A5 Tecnologia</h1>
+      <p id="lastUpdated">Carregando dados ao vivo...</p>
+    </div>
+    <div class="actions">
+      <button class="btn" onclick="loadReport()">🔄 Atualizar</button>
+      <button class="btn btn-primary" onclick="exportCsv()">⬇️ Exportar CSV</button>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi sky"><div class="lbl">Total de Chamados</div><div class="val" id="kTotal">-</div></div>
+    <div class="kpi emerald"><div class="lbl">Lojas Atendidas</div><div class="val" id="kLojas">-</div></div>
+    <div class="kpi"><div class="lbl">Balanças Distintas (Série)</div><div class="val" id="kBalancas">-</div></div>
+    <div class="kpi emerald"><div class="lbl">Atendidos</div><div class="val" id="kAtendidos">-</div></div>
+    <div class="kpi amber"><div class="lbl">Em Aberto</div><div class="val" id="kAbertos">-</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <h2>🏪 Chamados e Balanças por Loja <span id="storeCountBadge"></span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Loja</th>
+              <th>Chamados</th>
+              <th>Balanças (Série)</th>
+              <th>Principal Defeito</th>
+            </tr>
+          </thead>
+          <tbody id="storesBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>🔧 Principais Defeitos & Modelos</h2>
+      <div id="defectsBars" style="margin-bottom: 14px;"></div>
+      <h2 style="margin-top: 10px;">⚖️ Modelos de Balança</h2>
+      <div id="modelsBars"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>📋 Histórico Detalhado dos Chamados</h2>
+    <div class="filters">
+      <input type="text" id="qFilter" placeholder="Buscar por loja, série, modelo, defeito ou solicitante..." oninput="renderTickets()" />
+      <select id="storeFilter" onchange="renderTickets()"><option value="">Todas as lojas</option></select>
+      <select id="defectFilter" onchange="renderTickets()"><option value="">Todos os defeitos</option></select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Conv.</th>
+            <th>Loja</th>
+            <th>Modelo</th>
+            <th>Série</th>
+            <th>Defeito / Descrição</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="ticketsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN = {{ dashboard_token | tojson }};
+    const CHATWOOT_ORIGIN = {{ chatwoot_origin | tojson }};
+    let reportData = null;
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function renderBars(elId, items, labelKey, fillCls = "") {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      const max = Math.max(1, ...(items || []).map((x) => x.count || 0));
+      el.innerHTML = (items || []).slice(0, 8).map((item) => {
+        const pct = Math.round(((item.count || 0) / max) * 100);
+        return `
+          <div class="bar-row">
+            <div class="bar-head"><span>${esc(item[labelKey])}</span><span class="num">${item.count}</span></div>
+            <div class="bar-track"><div class="bar-fill ${fillCls}" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderTickets() {
+      if (!reportData) return;
+      const q = (document.getElementById("qFilter").value || "").toLowerCase().trim();
+      const sf = document.getElementById("storeFilter").value;
+      const df = document.getElementById("defectFilter").value;
+
+      const filtered = (reportData.tickets || []).filter((t) => {
+        if (sf && t.store !== sf) return false;
+        if (df && t.defect !== df) return false;
+        if (q) {
+          const hay = `${t.store} ${t.model} ${t.serialNumber} ${t.defect} ${t.text} ${t.contactName}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("ticketsBody").innerHTML = filtered.map((t) => {
+        const isOpen = t.status === "aberto";
+        const convUrl = `${CHATWOOT_ORIGIN}/app/accounts/1/conversations/${t.conversationId}`;
+        return `
+          <tr>
+            <td class="num">${esc(t.dateKey || "-")}</td>
+            <td><a class="conv-link" href="${esc(convUrl)}" target="_top">#${esc(t.conversationId)}</a></td>
+            <td><strong>${esc(t.store)}</strong><div style="color:var(--muted);font-size:11px;">${esc(t.sector)}</div></td>
+            <td>${esc(t.model)}</td>
+            <td class="num">${esc(t.serialNumber || "-")}</td>
+            <td><span class="pill pill-def">${esc(t.defect)}</span><div style="margin-top:4px;color:var(--muted);font-size:11px;">${esc(t.text)}</div></td>
+            <td><span class="pill ${isOpen ? 'pill-open' : 'pill-ok'}">${isOpen ? 'Aberto' : 'Atendido'}</span></td>
+          </tr>`;
+      }).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:18px;">Nenhum chamado encontrado.</td></tr>`;
+    }
+
+    async function loadReport() {
+      try {
+        const res = await fetch(`/api/integration/chamados-report?token=${encodeURIComponent(TOKEN)}`);
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || "Erro");
+        reportData = data;
+        const s = data.summary || {};
+        document.getElementById("kTotal").textContent = s.total_chamados ?? 0;
+        document.getElementById("kLojas").textContent = s.total_lojas ?? 0;
+        document.getElementById("kBalancas").textContent = s.total_balancas_distintas ?? 0;
+        document.getElementById("kAtendidos").textContent = s.atendidos ?? 0;
+        document.getElementById("kAbertos").textContent = s.abertos ?? 0;
+        document.getElementById("lastUpdated").textContent = `Atualizado agora • ${s.total_chamados || 0} chamados registrados`;
+        document.getElementById("storeCountBadge").textContent = `${(data.stores || []).length} lojas`;
+
+        document.getElementById("storesBody").innerHTML = (data.stores || []).map((st) => `
+          <tr>
+            <td><strong>${esc(st.store)}</strong></td>
+            <td class="num">${st.chamados}</td>
+            <td class="num">${st.balancas_distintas}</td>
+            <td><span class="pill pill-def">${esc(st.top_defect)}</span></td>
+          </tr>`).join("");
+
+        renderBars("defectsBars", data.defects, "defect", "amber");
+        renderBars("modelsBars", data.models, "model", "emerald");
+
+        const sf = document.getElementById("storeFilter");
+        const df = document.getElementById("defectFilter");
+        sf.innerHTML = `<option value="">Todas as lojas</option>` + (data.stores || []).map((x) => `<option value="${esc(x.store)}">${esc(x.store)} (${x.chamados})</option>`).join("");
+        df.innerHTML = `<option value="">Todos os defeitos</option>` + (data.defects || []).map((x) => `<option value="${esc(x.defect)}">${esc(x.defect)} (${x.count})</option>`).join("");
+
+        renderTickets();
+      } catch (err) {
+        document.getElementById("lastUpdated").textContent = `Erro ao carregar: ${err.message}`;
+      }
+    }
+
+    function exportCsv() {
+      if (!reportData || !reportData.tickets) return;
+      const cols = ["Data", "Conversa", "Loja", "Setor", "Modelo", "Serie", "CategoriaDefeito", "Status", "Descricao"];
+      const lines = [cols.join(";")];
+      for (const t of reportData.tickets) {
+        const vals = [t.dateKey, t.conversationId, t.store, t.sector, t.model, t.serialNumber, t.defect, t.status, (t.text || "").replace(/[\r\n;]+/g, " ")];
+        lines.push(vals.map((v) => `"${String(v || "").replace(/"/g, '""')}"`).join(";"));
+      }
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `relatorio-chamados-a5-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    }
+
+    loadReport();
+  </script>
+</body>
+</html>
