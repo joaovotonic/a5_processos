@@ -670,4 +670,92 @@ def api_integration_chamados_mark_done():
         return jsonify({"success": False, "error": f"Falha ao atualizar chamado: {exc}"}), 502
 
 
+def _proxy_bridge_json(path: str, method: str = "GET", payload: dict | None = None, timeout: int = 15):
+    bridge_base = os.environ.get("A5_CHATWOOT_BRIDGE_URL", "http://gemini-assistant:4000").strip().rstrip("/")
+    data_bytes = json.dumps(payload).encode("utf-8") if payload is not None else None
+    headers = {"Content-Type": "application/json"} if payload is not None else {}
+    req = urllib.request.Request(f"{bridge_base}{path}", data=data_bytes, headers=headers, method=method)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+@bp.route("/integracao/abrir-chamado", methods=["GET"])
+def chatwoot_abrir_chamado_page():
+    """Dashboard App no Chatwoot para gerar, revisar e enviar chamados com 1 clique."""
+    if not _is_authorized_integration_read():
+        return make_response("Acesso não autorizado ao painel de chamados.", 401)
+
+    dash_token = compute_chatwoot_dashboard_token()
+    chatwoot_origin = os.environ.get("A5_CHATWOOT_PUBLIC_URL", config.CHATWOOT_PUBLIC_URL).strip().rstrip("/") or "https://chat.a5painel.cloud"
+    resp = make_response(
+        render_template(
+            "chatwoot_abrir_chamado.html",
+            dashboard_token=dash_token,
+            chatwoot_origin=chatwoot_origin,
+        )
+    )
+    resp.headers["X-Frame-Options"] = "ALLOWALL"
+    resp.headers["Content-Security-Policy"] = f"frame-ancestors 'self' {chatwoot_origin}"
+    return resp
+
+
+@bp.route("/api/integration/chamado-panel/draft", methods=["GET"])
+def api_chamado_panel_draft():
+    if not _is_authorized_integration_read():
+        return jsonify({"success": False, "error": "Token ou sessão inválida."}), 401
+    conv_id = request.args.get("conv_id", type=int)
+    if not conv_id:
+        return jsonify({"success": False, "error": "conv_id obrigatório."}), 400
+    try:
+        data = _proxy_bridge_json(f"/internal/chamado-draft?conv_id={conv_id}", method="GET", timeout=10)
+        return jsonify({"success": True, **data})
+    except Exception as exc:
+        return jsonify({"success": False, "error": f"Falha ao buscar rascunho: {exc}"}), 502
+
+
+@bp.route("/api/integration/chamado-panel/generate", methods=["POST"])
+def api_chamado_panel_generate():
+    if not _is_authorized_integration_read():
+        return jsonify({"success": False, "error": "Token ou sessão inválida."}), 401
+    body = request.get_json(silent=True) or {}
+    conv_id = body.get("conv_id")
+    if not conv_id:
+        return jsonify({"success": False, "error": "conv_id obrigatório."}), 400
+    try:
+        data = _proxy_bridge_json(
+            "/internal/chamado-generate",
+            method="POST",
+            payload={"conv_id": int(conv_id), "instruction": str(body.get("instruction") or "")},
+            timeout=50,
+        )
+        return jsonify({"success": True, **data})
+    except Exception as exc:
+        return jsonify({"success": False, "error": f"Falha ao gerar chamado: {exc}"}), 502
+
+
+@bp.route("/api/integration/chamado-panel/send", methods=["POST"])
+def api_chamado_panel_send():
+    if not _is_authorized_integration_read():
+        return jsonify({"success": False, "error": "Token ou sessão inválida."}), 401
+    body = request.get_json(silent=True) or {}
+    conv_id = body.get("conv_id")
+    if not conv_id:
+        return jsonify({"success": False, "error": "conv_id obrigatório."}), 400
+    try:
+        data = _proxy_bridge_json(
+            "/internal/chamado-send",
+            method="POST",
+            payload={
+                "conv_id": int(conv_id),
+                "chamado_index": body.get("chamado_index") or 1,
+                "media_indices": body.get("media_indices") or [],
+                "text": str(body.get("text") or ""),
+            },
+            timeout=30,
+        )
+        return jsonify({"success": True, **data})
+    except Exception as exc:
+        return jsonify({"success": False, "error": f"Falha ao enviar chamado: {exc}"}), 502
+
+
 
