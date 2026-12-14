@@ -778,4 +778,64 @@ def api_chamado_panel_cancel():
         return jsonify({"success": False, "error": f"Falha ao cancelar rascunho: {exc}"}), 502
 
 
+@bp.route("/api/integration/chamado-panel/reply", methods=["POST"])
+def api_chamado_panel_reply():
+    if not _is_authorized_integration_read():
+        return jsonify({"success": False, "error": "Token ou sessão inválida."}), 401
+    body = request.get_json(silent=True) or {}
+    conv_id = body.get("conv_id")
+    message = (body.get("message") or "").strip()
+    if not conv_id or not message:
+        return jsonify({"success": False, "error": "conv_id e message obrigatórios."}), 400
+    try:
+        data = _proxy_bridge_json(
+            "/internal/chamado-reply",
+            method="POST",
+            payload={
+                "conv_id": int(conv_id),
+                "message": message,
+                "resolve": bool(body.get("resolve", True)),
+            },
+            timeout=15,
+        )
+        return jsonify({"success": True, **data})
+    except Exception as exc:
+        return jsonify({"success": False, "error": f"Falha ao enviar resposta: {exc}"}), 502
+
+
+@bp.route("/api/integration/chamado-panel/media", methods=["GET"])
+def api_chamado_panel_media():
+    if not _is_authorized_integration_read():
+        return jsonify({"success": False, "error": "Token ou sessão inválida."}), 401
+    conv_id = request.args.get("conv_id", type=int)
+    idx = request.args.get("index", type=int)
+    if not conv_id or not idx:
+        return jsonify({"success": False, "error": "conv_id e index obrigatórios."}), 400
+    bridge_base = os.environ.get("A5_CHATWOOT_BRIDGE_URL", "http://gemini-assistant:4000").strip().rstrip("/")
+    req = urllib.request.Request(f"{bridge_base}/internal/chamado-media?conv_id={conv_id}&index={idx}", method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            ctype = resp.headers.get("Content-Type", "application/octet-stream")
+            payload = resp.read()
+        out = make_response(payload)
+        out.headers["Content-Type"] = ctype
+        out.headers["Cache-Control"] = "private, max-age=300"
+        return out
+    except Exception as exc:
+        return jsonify({"success": False, "error": f"Falha ao carregar mídia: {exc}"}), 502
+
+
+@bp.route("/api/integration/chamado-panel/serial-history", methods=["GET"])
+def api_chamado_panel_serial_history():
+    if not _is_authorized_integration_read():
+        return jsonify({"success": False, "error": "Token ou sessão inválida."}), 401
+    from ..services.pdf_library import lookup_scale_by_serial
+
+    serial = (request.args.get("serial") or "").strip()
+    if len(serial) < 4:
+        return jsonify({"success": False, "error": "Informe ao menos 4 caracteres da série."}), 400
+    res = lookup_scale_by_serial(serial, limit=3)
+    return jsonify({"success": True, **res})
+
+
 

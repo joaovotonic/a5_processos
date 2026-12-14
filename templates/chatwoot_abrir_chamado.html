@@ -31,9 +31,9 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
-    .title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .badge {
       background: #1e293b;
       border: 1px solid var(--border);
@@ -41,6 +41,28 @@
       border-radius: 999px;
       font-size: 12px;
       color: var(--muted);
+    }
+    .badge-warn {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid #ef4444;
+      color: #fca5a5;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-block;
+      margin-left: 6px;
+    }
+    .badge-ok {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid #10b981;
+      color: #6ee7b7;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: inline-block;
+      margin-left: 6px;
     }
     .card {
       background: var(--card);
@@ -56,48 +78,95 @@
       color: var(--text);
       border: 1px solid #334155;
       border-radius: 8px;
-      padding: 10px;
+      padding: 9px 10px;
       font-family: inherit;
       font-size: 13px;
     }
-    textarea { min-height: 110px; resize: vertical; line-height: 1.45; }
-    button {
+    textarea { min-height: 105px; resize: vertical; line-height: 1.45; }
+    button, .btn-link {
       border: 0;
       border-radius: 8px;
-      padding: 10px 16px;
+      padding: 9px 14px;
       font-weight: 600;
       font-size: 13px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      text-decoration: none;
       transition: opacity .15s;
     }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
     .btn-primary { background: var(--blue); color: #fff; }
     .btn-success { background: var(--green); color: #052e16; }
     .btn-danger { background: #7f1d1d; color: #fecaca; border: 1px solid #991b1b; }
-    .btn-ghost { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost { background: #1e293b; color: var(--text); border: 1px solid #334155; }
+    .btn-amber { background: #78350f; color: #fde68a; border: 1px solid #b45309; }
+
     .os-item {
       background: #0f172a;
       border-left: 3px solid var(--amber);
-      padding: 8px 10px;
+      padding: 10px 12px;
       border-radius: 6px;
-      margin-top: 6px;
+      margin-top: 8px;
       font-size: 13px;
     }
-    .media-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin-top: 8px; }
+    .os-item.warranty { border-left-color: var(--red); background: rgba(127, 29, 29, 0.14); }
+    .os-history-box {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #334155;
+      display: none;
+    }
+    .os-history-row {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-top: 6px;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    .media-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 8px; }
     .media-item {
       display: flex;
       align-items: flex-start;
-      gap: 8px;
+      gap: 10px;
       background: #0f172a;
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 8px 10px;
+      padding: 8px;
       cursor: pointer;
       font-size: 12.5px;
     }
+    .media-thumb {
+      width: 66px;
+      height: 66px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      flex-shrink: 0;
+      background: #1e293b;
+      cursor: zoom-in;
+    }
+    .media-video-thumb {
+      width: 66px;
+      height: 66px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      flex-shrink: 0;
+      background: #1e293b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: #93c5fd;
+      cursor: pointer;
+    }
+
     .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
     .tab { padding: 6px 12px; border-radius: 6px; background: #1e293b; color: var(--muted); cursor: pointer; font-weight: 600; font-size: 12.5px; }
     .tab.active { background: var(--blue); color: #fff; }
@@ -105,6 +174,30 @@
     .ok { color: #34d399; }
     .err { color: #f87171; }
     .muted { color: var(--muted); font-size: 12.5px; }
+
+    /* Modal zoom imagem/vídeo */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 18px;
+    }
+    .modal-content {
+      max-width: 94vw;
+      max-height: 90vh;
+      position: relative;
+      text-align: center;
+    }
+    .modal-content img, .modal-content video {
+      max-width: 90vw;
+      max-height: 82vh;
+      border-radius: 8px;
+      border: 1px solid #334155;
+    }
   </style>
 </head>
 <body>
@@ -116,6 +209,16 @@
   <div class="card">
     <div class="row">
       <input id="instructionInput" type="text" placeholder="Instrução opcional (ex: só a prix 5, ou deixe em branco e clique em Gerar Chamado)" style="flex:1; min-width: 220px;">
+    </div>
+    <div class="row" style="margin-top:10px; justify-content: space-between;">
+      <div class="row">
+        <button id="btnReplyOpened" class="btn-ghost btn-sm" disabled title="Envia mensagem avisando que o chamado foi aberto e resolve a conversa">💬 Avisar chamado aberto</button>
+        <button id="btnReplyAskSerial" class="btn-ghost btn-sm" disabled title="Pede foto nítida da etiqueta / nº de série sem fechar a conversa">❓ Pedir foto da etiqueta / série</button>
+      </div>
+      <div class="row">
+        <input id="serialQuickInput" type="text" placeholder="Consultar série rápida..." style="width:165px; padding:5px 8px; font-size:12px;">
+        <button id="btnSerialQuick" class="btn-amber btn-sm">🔎 Ver 3 O.S.</button>
+      </div>
     </div>
     <div id="statusBar" class="status-msg muted">Abra uma conversa no Chatwoot para carregar.</div>
   </div>
@@ -131,13 +234,22 @@
     <textarea id="draftText"></textarea>
 
     <div style="margin-top:12px;">
-      <div style="font-weight:600;">📎 Mídias para enviar junto:</div>
+      <div style="font-weight:600;">📎 Mídias para enviar junto <span class="muted">(clique na miniatura para ampliar)</span>:</div>
       <div id="mediaList" class="media-list"></div>
     </div>
 
     <div class="row" style="margin-top:14px; justify-content: space-between;">
       <button id="btnCancel" class="btn-danger">🗑️ Cancelar Rascunho</button>
       <button id="btnSend" class="btn-success">🚀 Enviar para o Grupo e Resolver</button>
+    </div>
+  </div>
+
+  <div id="mediaModal" class="modal-backdrop" onclick="closeMediaModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div id="mediaModalBody"></div>
+      <div style="margin-top:10px;">
+        <button class="btn-ghost btn-sm" onclick="closeMediaModal()">Fechar</button>
+      </div>
     </div>
   </div>
 
@@ -152,6 +264,10 @@
     const btnGenerate = document.getElementById("btnGenerate");
     const btnSend = document.getElementById("btnSend");
     const btnCancel = document.getElementById("btnCancel");
+    const btnReplyOpened = document.getElementById("btnReplyOpened");
+    const btnReplyAskSerial = document.getElementById("btnReplyAskSerial");
+    const btnSerialQuick = document.getElementById("btnSerialQuick");
+    const serialQuickInput = document.getElementById("serialQuickInput");
     const instructionInput = document.getElementById("instructionInput");
     const osCard = document.getElementById("osCard");
     const osList = document.getElementById("osList");
@@ -159,10 +275,58 @@
     const chamadoTabs = document.getElementById("chamadoTabs");
     const draftText = document.getElementById("draftText");
     const mediaList = document.getElementById("mediaList");
+    const mediaModal = document.getElementById("mediaModal");
+    const mediaModalBody = document.getElementById("mediaModalBody");
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
 
     function setStatus(msg, cls = "muted") {
       statusBar.className = "status-msg " + cls;
       statusBar.textContent = msg;
+    }
+
+    window.openMediaModal = function(url, isVideo) {
+      mediaModalBody.innerHTML = isVideo
+        ? `<video src="${url}" controls autoplay></video>`
+        : `<img src="${url}" alt="Visualização">`;
+      mediaModal.style.display = "flex";
+    };
+    window.closeMediaModal = function() {
+      mediaModal.style.display = "none";
+      mediaModalBody.innerHTML = "";
+    };
+
+    window.toggleOsHistory = function(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.style.display = el.style.display === "block" ? "none" : "block";
+    };
+
+    function renderOrdersHtml(orders) {
+      if (!orders || !orders.length) return `<div class="muted">Nenhuma O.S. detalhada disponível.</div>`;
+      return orders.slice(0, 3).map((o, idx) => {
+        const osNum = esc(o.osNumber || o.os_number || "S/N");
+        const dt = esc(o.dateBr || o.date_br || "");
+        const store = esc(o.storeName || o.store_name || o.clientName || o.client_name || "");
+        const stage = esc(o.stageLabel || o.stage_label || "");
+        const defect = esc(o.defect || "");
+        const report = esc(o.technicalReport || o.technical_report || "");
+        const pdfId = o.pdfId || o.pdf_id;
+        const pdfBtn = pdfId
+          ? `<a class="btn-link btn-primary btn-sm" href="/api/integration/pdf-library/${pdfId}/download?token=${encodeURIComponent(TOKEN)}" target="_blank">📄 Abrir PDF</a>`
+          : "";
+        return `<div class="os-history-row">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span><b>${idx + 1}. O.S. #${osNum}</b> ${dt ? `(${dt})` : ""} ${store ? `— <b>${store}</b>` : ""}</span>
+            ${pdfBtn}
+          </div>
+          ${stage ? `<div class="muted">Etapa: ${stage}</div>` : ""}
+          ${defect ? `<div>📝 <b>Defeito:</b> ${defect}</div>` : ""}
+          ${report ? `<div>🔧 <b>Serviço/Laudo:</b> ${report}</div>` : ""}
+        </div>`;
+      }).join("");
     }
 
     function renderOsLookup(items) {
@@ -172,11 +336,28 @@
         return;
       }
       osCard.style.display = "block";
-      osList.innerHTML = hits.map(r => {
-        const loja = r.storeName || r.clientName || "Loja não identificada";
-        const eq = r.lastOsEquipment ? ` • Equip.: ${r.lastOsEquipment}` : "";
-        const os = r.lastOsNumber ? ` • Última O.S.: <b>#${r.lastOsNumber}</b>${r.lastOsDate ? ` (${r.lastOsDate})` : ""}` : "";
-        return `<div class="os-item">Série <b>${r.serial}</b> → <b>${loja}</b>${eq}${os}</div>`;
+      osList.innerHTML = hits.map((r, idx) => {
+        const loja = esc(r.storeName || r.clientName || "Loja não identificada");
+        const model = r.model ? ` • ${esc(r.model)}` : "";
+        const daysTxt = (r.lastOsDaysAgo !== null && r.lastOsDaysAgo !== undefined) ? ` • há ${r.lastOsDaysAgo} dia(s)` : "";
+        const os = r.lastOsNumber ? ` • Última O.S.: <b>#${esc(r.lastOsNumber)}</b>${r.lastOsDate ? ` (${esc(r.lastOsDate)}${daysTxt})` : ""}` : "";
+        const warnBadge = r.possibleWarranty
+          ? `<span class="badge-warn">⚠️ POSSÍVEL GARANTIA / REINCIDÊNCIA (&lt;90d)</span>`
+          : (r.lastOsDaysAgo !== null && r.lastOsDaysAgo !== undefined ? `<span class="badge-ok">Último atendimento há ${r.lastOsDaysAgo}d</span>` : "");
+        const summary = r.lastOsReport || r.lastOsDefect
+          ? `<div class="muted" style="margin-top:4px;">🔧 ${esc((r.lastOsReport || r.lastOsDefect).slice(0, 160))}</div>`
+          : "";
+        const histId = `osHist_${idx}`;
+        const orders = r.orders || [];
+        const histBtn = orders.length
+          ? `<button class="btn-ghost btn-sm" style="margin-top:6px;" onclick="toggleOsHistory('${histId}')">📄 Ver últimas ${orders.length} O.S. / PDFs</button>`
+          : "";
+        return `<div class="os-item ${r.possibleWarranty ? "warranty" : ""}">
+          <div>Série <b>${esc(r.serial)}</b> → <b>${loja}</b>${model}${os} ${warnBadge}</div>
+          ${summary}
+          ${histBtn}
+          <div id="${histId}" class="os-history-box">${renderOrdersHtml(orders)}</div>
+        </div>`;
       }).join("");
     }
 
@@ -192,7 +373,7 @@
       if (activeChamadoIdx >= draft.chamados.length) activeChamadoIdx = 0;
 
       chamadoTabs.innerHTML = draft.chamados.length > 1
-        ? draft.chamados.map((c, i) => `<div class="tab ${i === activeChamadoIdx ? "active" : ""}" onclick="selectChamado(${i})">#${c.index} ${c.titulo || "Chamado"}</div>`).join("")
+        ? draft.chamados.map((c, i) => `<div class="tab ${i === activeChamadoIdx ? "active" : ""}" onclick="selectChamado(${i})">#${c.index} ${esc(c.titulo || "Chamado")}</div>`).join("")
         : "";
 
       const ch = draft.chamados[activeChamadoIdx];
@@ -205,10 +386,15 @@
       } else {
         mediaList.innerHTML = media.map(m => {
           const checked = sugSet.has(m.index) ? "checked" : "";
-          const icon = m.fileType === "image" ? "📷" : "🎬";
+          const isVid = m.fileType === "video";
+          const mediaUrl = `/api/integration/chamado-panel/media?conv_id=${currentConvId}&index=${m.index}&token=${encodeURIComponent(TOKEN)}`;
+          const thumbHtml = isVid
+            ? `<div class="media-video-thumb" onclick="event.preventDefault(); event.stopPropagation(); openMediaModal('${mediaUrl}', true)" title="Clique para assistir ao vídeo">🎬<span style="font-size:10px;">Vídeo</span></div>`
+            : `<img class="media-thumb" src="${mediaUrl}" loading="lazy" onclick="event.preventDefault(); event.stopPropagation(); openMediaModal('${mediaUrl}', false)" title="Clique para ampliar">`;
           return `<label class="media-item">
-            <input type="checkbox" class="media-chk" value="${m.index}" ${checked}>
-            <span><b>[${m.index}]</b> ${icon} (${m.time || ""}) — ${m.desc || ""}</span>
+            <input type="checkbox" class="media-chk" value="${m.index}" ${checked} style="margin-top:4px;">
+            ${thumbHtml}
+            <span><b>[${m.index}]</b> (${esc(m.time || "")}) — ${esc(m.desc || "")}</span>
           </label>`;
         }).join("");
       }
@@ -241,6 +427,8 @@
       currentConvId = convId;
       convBadge.textContent = `#${convId}${label ? " • " + label : ""}`;
       btnGenerate.disabled = false;
+      btnReplyOpened.disabled = false;
+      btnReplyAskSerial.disabled = false;
       loadExistingDraft(convId);
     }
 
@@ -258,7 +446,7 @@
         if (!data.success) throw new Error(data.error || "Erro desconhecido");
         activeChamadoIdx = 0;
         renderDraft(data.draft);
-        setStatus("✅ Rascunho gerado! Confira o texto e as mídias antes de enviar.", "ok");
+        setStatus("✅ Rascunho gerado! Confira o texto, O.S. e miniaturas antes de enviar.", "ok");
       } catch (e) {
         setStatus("❌ " + e.message, "err");
       } finally {
@@ -313,6 +501,83 @@
         setStatus("❌ " + e.message, "err");
       } finally {
         btnCancel.disabled = false;
+      }
+    });
+
+    async function sendQuickReply(message, resolve) {
+      if (!currentConvId) return;
+      btnReplyOpened.disabled = true;
+      btnReplyAskSerial.disabled = true;
+      setStatus("⏳ Enviando resposta para o cliente no WhatsApp...", "muted");
+      try {
+        const res = await fetch(`/api/integration/chamado-panel/reply?token=${encodeURIComponent(TOKEN)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ conv_id: currentConvId, message, resolve })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || "Erro ao responder");
+        setStatus(resolve ? "✅ Cliente avisado no WhatsApp e conversa resolvida!" : "✅ Mensagem enviada ao cliente!", "ok");
+      } catch (e) {
+        setStatus("❌ " + e.message, "err");
+      } finally {
+        btnReplyOpened.disabled = false;
+        btnReplyAskSerial.disabled = false;
+      }
+    }
+
+    btnReplyOpened.addEventListener("click", () => {
+      sendQuickReply("Olá! Seu chamado já foi aberto e encaminhado para a nossa equipe técnica. Em breve o técnico entrará em contato para o atendimento.", true);
+    });
+
+    btnReplyAskSerial.addEventListener("click", () => {
+      sendQuickReply("Olá! Para agilizar a abertura do chamado, pode por favor enviar uma foto da etiqueta com o número de série da balança e informar em qual caixa/setor ela está?", false);
+    });
+
+    btnSerialQuick.addEventListener("click", async () => {
+      const ser = serialQuickInput.value.trim();
+      if (ser.length < 4) {
+        setStatus("Informe ao menos 4 caracteres da série para consultar.", "err");
+        return;
+      }
+      btnSerialQuick.disabled = true;
+      setStatus("⏳ Consultando últimas 3 O.S. da série " + ser + "...", "muted");
+      try {
+        const res = await fetch(`/api/integration/chamado-panel/serial-history?serial=${encodeURIComponent(ser)}&token=${encodeURIComponent(TOKEN)}`);
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || "Erro na consulta");
+        if (!data.found) {
+          setStatus("Nenhuma O.S. encontrada para a série " + ser + ".", "muted");
+          return;
+        }
+        const st = data.store || {};
+        const orders = (data.orders || []).slice(0, 3).map(o => ({
+          osNumber: o.os_number,
+          dateBr: o.date_br,
+          storeName: o.store_name,
+          clientName: o.client_name,
+          stageLabel: o.stage_label,
+          defect: o.defect,
+          technicalReport: o.technical_report,
+          pdfId: o.pdf_id,
+        }));
+        renderOsLookup([{
+          serial: st.serial_number || ser,
+          found: true,
+          storeName: st.store_name || "",
+          clientName: st.client_name || "",
+          model: st.model || "",
+          lastOsNumber: orders[0]?.osNumber || "",
+          lastOsDate: orders[0]?.dateBr || "",
+          lastOsDefect: orders[0]?.defect || "",
+          lastOsReport: orders[0]?.technicalReport || "",
+          orders,
+        }]);
+        setStatus(`✅ Histórico da série ${ser} carregado (${data.total_orders || orders.length} O.S. encontradas).`, "ok");
+      } catch (e) {
+        setStatus("❌ " + e.message, "err");
+      } finally {
+        btnSerialQuick.disabled = false;
       }
     });
 
