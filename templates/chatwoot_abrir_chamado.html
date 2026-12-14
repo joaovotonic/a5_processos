@@ -231,9 +231,30 @@
       border-radius: 8px;
       border: 1px solid #334155;
     }
+
+    .toast {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 10000;
+      background: #065f46;
+      color: #ecfdf5;
+      border: 1px solid #10b981;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      gap: 8px;
+      max-width: 320px;
+    }
+    .toast.show { display: flex; }
   </style>
 </head>
 <body>
+  <div id="toast" class="toast"></div>
   <div class="header">
     <div class="title">📋 Abrir Chamado <span id="convBadge" class="badge">Aguardando conversa...</span> <span class="badge">⏱️ Prazo: últimas 24h</span></div>
     <button id="btnGenerate" class="btn-primary" disabled>✨ Gerar Chamado (1 clique)</button>
@@ -311,6 +332,26 @@
     const chamadosContainer = document.getElementById("chamadosContainer");
     const mediaModal = document.getElementById("mediaModal");
     const mediaModalBody = document.getElementById("mediaModalBody");
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove("show");
+      }, 4500);
+    }
+
+    function clearScreen() {
+      currentDraft = null;
+      draftCard.style.display = "none";
+      osCard.style.display = "none";
+      chamadosContainer.innerHTML = "";
+      osList.innerHTML = "";
+      instructionInput.value = "";
+    }
 
     function esc(s) {
       return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -491,13 +532,16 @@
         });
         const data = await res.json();
         if (!data.success) throw new Error(data.error || "Erro ao enviar");
-        if (data.draft) renderDraft(data.draft);
-        setStatus(
-          data.resolved
-            ? `✅ ${data.sentCount || items.length} chamado(s) enviado(s) para o grupo e conversa resolvida!`
-            : `✅ ${data.sentCount || items.length} chamado(s) enviado(s) para o grupo!`,
-          "ok"
-        );
+        const count = data.sentCount || items.length;
+        if (data.cleared || !data.draft) {
+          clearScreen();
+          showToast(count > 1 ? `✅ ${count} chamados abertos!` : "✅ Chamado aberto!");
+          setStatus("Pronto! Chamado enviado, cliente avisado ('Chamado aberto!') e tela limpa.", "ok");
+        } else {
+          renderDraft(data.draft);
+          showToast(`✅ Chamado enviado (${count})!`);
+          setStatus(`✅ ${count} chamado(s) enviado(s). Ainda há item(ns) pendente(s) abaixo.`, "ok");
+        }
       } catch (e) {
         setStatus("❌ " + e.message, "err");
       } finally {
@@ -593,9 +637,8 @@
         });
         const data = await res.json();
         if (!data.success) throw new Error(data.error || "Erro ao cancelar");
-        currentDraft = null;
-        draftCard.style.display = "none";
-        osCard.style.display = "none";
+        clearScreen();
+        showToast("🗑️ Rascunho cancelado");
         setStatus("🗑️ Rascunho cancelado. Clique em 'Gerar Chamado' quando quiser criar outro.", "muted");
       } catch (e) {
         setStatus("❌ " + e.message, "err");
