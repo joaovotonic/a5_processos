@@ -6,15 +6,15 @@
 <title>Relatório de Chamados — A5 Tecnologia</title>
 <style>
   :root {
-    --bg: #0b1220;
-    --card: #111b2e;
-    --border: #1e2d4a;
-    --text: #e2e8f0;
-    --muted: #94a3b8;
-    --sky: #38bdf8;
-    --emerald: #34d399;
-    --amber: #fbbf24;
-    --rose: #fb7185;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --sky: #0284c7;
+    --emerald: #059669;
+    --amber: #d97706;
+    --rose: #e11d48;
   }
   * { box-sizing: border-box; }
   body {
@@ -33,11 +33,11 @@
     gap: 10px;
     margin-bottom: 14px;
   }
-  .topbar h1 { margin: 0; font-size: 17px; font-weight: 800; color: #fff; }
+  .topbar h1 { margin: 0; font-size: 17px; font-weight: 800; color: #0f172a; }
   .topbar p { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .btn {
-    background: #172540;
+    background: #ffffff;
     color: var(--text);
     border: 1px solid var(--border);
     padding: 6px 12px;
@@ -46,8 +46,8 @@
     font-weight: 700;
     cursor: pointer;
   }
-  .btn:hover { border-color: var(--sky); color: #fff; }
-  .btn-primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  .btn:hover { border-color: var(--sky); color: var(--sky); }
+  .btn-primary { background: #0284c7; border-color: #0284c7; color: #fff; }
   .kpis {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
@@ -61,7 +61,7 @@
     padding: 12px 14px;
   }
   .kpi .lbl { font-size: 10.5px; text-transform: uppercase; color: var(--muted); font-weight: 700; letter-spacing: 0.4px; }
-  .kpi .val { font-size: 24px; font-weight: 900; margin-top: 4px; color: #fff; font-variant-numeric: tabular-nums; }
+  .kpi .val { font-size: 24px; font-weight: 900; margin-top: 4px; color: #0f172a; font-variant-numeric: tabular-nums; }
   .kpi.sky .val { color: var(--sky); }
   .kpi.emerald .val { color: var(--emerald); }
   .kpi.amber .val { color: var(--amber); }
@@ -90,7 +90,7 @@
   }
   .bar-row { margin-bottom: 8px; }
   .bar-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 3px; }
-  .bar-track { height: 7px; background: #0b1220; border-radius: 999px; overflow: hidden; }
+  .bar-track { height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
   .bar-fill { height: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8); border-radius: 999px; }
   .bar-fill.amber { background: linear-gradient(90deg, #d97706, #fbbf24); }
   .bar-fill.emerald { background: linear-gradient(90deg, #059669, #34d399); }
@@ -101,9 +101,9 @@
     margin-bottom: 10px;
   }
   input, select {
-    background: #0b1220;
+    background: #ffffff;
     color: var(--text);
-    border: 1px solid var(--border);
+    border: 1px solid #cbd5e1;
     border-radius: 8px;
     padding: 6px 10px;
     font-size: 12px;
@@ -114,7 +114,7 @@
   thead th {
     position: sticky;
     top: 0;
-    background: #0f172a;
+    background: #f1f5f9;
     color: var(--muted);
     text-align: left;
     padding: 8px 10px;
@@ -124,10 +124,10 @@
   }
   tbody td {
     padding: 8px 10px;
-    border-bottom: 1px solid rgba(30, 45, 74, 0.55);
+    border-bottom: 1px solid #e2e8f0;
     vertical-align: top;
   }
-  tbody tr:hover { background: rgba(56, 189, 248, 0.06); }
+  tbody tr:hover { background: #f8fafc; }
   .pill {
     display: inline-block;
     padding: 2px 8px;
@@ -268,7 +268,7 @@
         const convUrl = `${CHATWOOT_ORIGIN}/app/accounts/1/conversations/${t.conversationId}`;
         const dt = fmtDateTime(t.createdAt, t.dateKey);
         const statusHtml = isOpen
-          ? `<button class="btn" style="padding:4px 9px;font-size:11px;background:rgba(52,211,153,0.16);border-color:#34d399;color:#34d399;" onclick="markChamadoDone(${Number(t.id)}, this)">✓ Marcar Atendido</button>`
+          ? `<button class="btn" style="padding:4px 9px;font-size:11px;background:#ecfdf5;border-color:#10b981;color:#047857;" onclick="markChamadoDone(${Number(t.id)}, this)">✓ Marcar Atendido</button>`
           : `<span class="pill pill-ok">Atendido</span>`;
         return `
           <tr>
