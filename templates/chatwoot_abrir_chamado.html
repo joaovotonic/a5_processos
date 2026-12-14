@@ -71,10 +71,47 @@
       padding: 14px;
       margin-bottom: 12px;
     }
+    .chamado-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .chamado-box.selected {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35);
+    }
+    .chamado-box.sent {
+      opacity: 0.72;
+      border-color: #065f46;
+    }
+    .chamado-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .chamado-check-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .chamado-check-label input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--green);
+      cursor: pointer;
+    }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     input[type="text"], textarea {
       width: 100%;
-      background: #0f172a;
+      background: #0b1220;
       color: var(--text);
       border: 1px solid #334155;
       border-radius: 8px;
@@ -82,7 +119,7 @@
       font-family: inherit;
       font-size: 13px;
     }
-    textarea { min-height: 105px; resize: vertical; line-height: 1.45; }
+    textarea { min-height: 92px; resize: vertical; line-height: 1.45; }
     button, .btn-link {
       border: 0;
       border-radius: 8px;
@@ -129,21 +166,21 @@
       line-height: 1.45;
     }
 
-    .media-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 8px; }
+    .media-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; margin-top: 8px; }
     .media-item {
       display: flex;
       align-items: flex-start;
-      gap: 10px;
-      background: #0f172a;
+      gap: 8px;
+      background: #111827;
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 8px;
+      padding: 7px;
       cursor: pointer;
-      font-size: 12.5px;
+      font-size: 12px;
     }
     .media-thumb {
-      width: 66px;
-      height: 66px;
+      width: 58px;
+      height: 58px;
       object-fit: cover;
       border-radius: 6px;
       border: 1px solid #334155;
@@ -152,8 +189,8 @@
       cursor: zoom-in;
     }
     .media-video-thumb {
-      width: 66px;
-      height: 66px;
+      width: 58px;
+      height: 58px;
       border-radius: 6px;
       border: 1px solid #334155;
       flex-shrink: 0;
@@ -162,20 +199,16 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
+      font-size: 18px;
       color: #93c5fd;
       cursor: pointer;
     }
 
-    .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
-    .tab { padding: 6px 12px; border-radius: 6px; background: #1e293b; color: var(--muted); cursor: pointer; font-weight: 600; font-size: 12.5px; }
-    .tab.active { background: var(--blue); color: #fff; }
     .status-msg { margin-top: 8px; font-size: 13px; font-weight: 500; }
     .ok { color: #34d399; }
     .err { color: #f87171; }
     .muted { color: var(--muted); font-size: 12.5px; }
 
-    /* Modal zoom imagem/vídeo */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -202,13 +235,13 @@
 </head>
 <body>
   <div class="header">
-    <div class="title">📋 Abrir Chamado <span id="convBadge" class="badge">Aguardando conversa...</span></div>
+    <div class="title">📋 Abrir Chamado <span id="convBadge" class="badge">Aguardando conversa...</span> <span class="badge">⏱️ Prazo: últimas 24h</span></div>
     <button id="btnGenerate" class="btn-primary" disabled>✨ Gerar Chamado (1 clique)</button>
   </div>
 
   <div class="card">
     <div class="row">
-      <input id="instructionInput" type="text" placeholder="Instrução opcional (ex: só a prix 5, ou deixe em branco e clique em Gerar Chamado)" style="flex:1; min-width: 220px;">
+      <input id="instructionInput" type="text" placeholder="Instrução opcional (ex: só a prix 5, ou 'tudo' para ver mais antigo que 1 dia)" style="flex:1; min-width: 220px;">
     </div>
     <div class="row" style="margin-top:10px; justify-content: space-between;">
       <div class="row">
@@ -229,18 +262,19 @@
   </div>
 
   <div id="draftCard" class="card" style="display:none;">
-    <div id="chamadoTabs" class="tabs"></div>
-    <label style="display:block; font-weight:600; margin-bottom:6px;">Texto do chamado (editável):</label>
-    <textarea id="draftText"></textarea>
-
-    <div style="margin-top:12px;">
-      <div style="font-weight:600;">📎 Mídias para enviar junto <span class="muted">(clique na miniatura para ampliar)</span>:</div>
-      <div id="mediaList" class="media-list"></div>
+    <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+      <div id="chamadosSummary" style="font-weight:700;">Chamados detectados</div>
+      <div class="row">
+        <button id="btnSelectAll" class="btn-ghost btn-sm" type="button">☑️ Selecionar todos</button>
+        <button id="btnSelectNone" class="btn-ghost btn-sm" type="button">☐ Desmarcar todos</button>
+      </div>
     </div>
+
+    <div id="chamadosContainer"></div>
 
     <div class="row" style="margin-top:14px; justify-content: space-between;">
       <button id="btnCancel" class="btn-danger">🗑️ Cancelar Rascunho</button>
-      <button id="btnSend" class="btn-success">🚀 Enviar para o Grupo e Resolver</button>
+      <button id="btnSendSelected" class="btn-success">🚀 Enviar Selecionados (0) para o Grupo</button>
     </div>
   </div>
 
@@ -257,12 +291,13 @@
     const TOKEN = {{ dashboard_token | tojson }};
     let currentConvId = null;
     let currentDraft = null;
-    let activeChamadoIdx = 0;
 
     const convBadge = document.getElementById("convBadge");
     const statusBar = document.getElementById("statusBar");
     const btnGenerate = document.getElementById("btnGenerate");
-    const btnSend = document.getElementById("btnSend");
+    const btnSendSelected = document.getElementById("btnSendSelected");
+    const btnSelectAll = document.getElementById("btnSelectAll");
+    const btnSelectNone = document.getElementById("btnSelectNone");
     const btnCancel = document.getElementById("btnCancel");
     const btnReplyOpened = document.getElementById("btnReplyOpened");
     const btnReplyAskSerial = document.getElementById("btnReplyAskSerial");
@@ -272,9 +307,8 @@
     const osCard = document.getElementById("osCard");
     const osList = document.getElementById("osList");
     const draftCard = document.getElementById("draftCard");
-    const chamadoTabs = document.getElementById("chamadoTabs");
-    const draftText = document.getElementById("draftText");
-    const mediaList = document.getElementById("mediaList");
+    const chamadosSummary = document.getElementById("chamadosSummary");
+    const chamadosContainer = document.getElementById("chamadosContainer");
     const mediaModal = document.getElementById("mediaModal");
     const mediaModalBody = document.getElementById("mediaModalBody");
 
@@ -361,6 +395,19 @@
       }).join("");
     }
 
+    function updateSelectedCount() {
+      const boxes = document.querySelectorAll(".chamado-select-chk:checked");
+      const n = boxes.length;
+      btnSendSelected.textContent = n > 1
+        ? `🚀 Enviar ${n} Chamados de uma vez e Resolver`
+        : (n === 1 ? `🚀 Enviar Chamado Selecionado e Resolver` : `🚀 Selecione ao menos 1 chamado`);
+      btnSendSelected.disabled = (n === 0);
+      document.querySelectorAll(".chamado-box").forEach(box => {
+        const chk = box.querySelector(".chamado-select-chk");
+        box.classList.toggle("selected", Boolean(chk && chk.checked));
+      });
+    }
+
     function renderDraft(draft) {
       currentDraft = draft;
       if (!draft || !Array.isArray(draft.chamados) || !draft.chamados.length) {
@@ -370,52 +417,127 @@
       }
       renderOsLookup(draft.serialLookup || []);
       draftCard.style.display = "block";
-      if (activeChamadoIdx >= draft.chamados.length) activeChamadoIdx = 0;
-
-      chamadoTabs.innerHTML = draft.chamados.length > 1
-        ? draft.chamados.map((c, i) => `<div class="tab ${i === activeChamadoIdx ? "active" : ""}" onclick="selectChamado(${i})">#${c.index} ${esc(c.titulo || "Chamado")}</div>`).join("")
-        : "";
-
-      const ch = draft.chamados[activeChamadoIdx];
-      draftText.value = ch.draftText || "";
 
       const media = draft.media || [];
-      const sugSet = new Set(ch.suggestedMedia || []);
-      if (!media.length) {
-        mediaList.innerHTML = `<div class="muted">Nenhuma foto ou vídeo nesta conversa.</div>`;
-      } else {
-        mediaList.innerHTML = media.map(m => {
-          const checked = sugSet.has(m.index) ? "checked" : "";
-          const isVid = m.fileType === "video";
-          const mediaUrl = `/api/integration/chamado-panel/media?conv_id=${currentConvId}&index=${m.index}&token=${encodeURIComponent(TOKEN)}`;
-          const thumbHtml = isVid
-            ? `<div class="media-video-thumb" onclick="event.preventDefault(); event.stopPropagation(); openMediaModal('${mediaUrl}', true)" title="Clique para assistir ao vídeo">🎬<span style="font-size:10px;">Vídeo</span></div>`
-            : `<img class="media-thumb" src="${mediaUrl}" loading="lazy" onclick="event.preventDefault(); event.stopPropagation(); openMediaModal('${mediaUrl}', false)" title="Clique para ampliar">`;
-          return `<label class="media-item">
-            <input type="checkbox" class="media-chk" value="${m.index}" ${checked} style="margin-top:4px;">
-            ${thumbHtml}
-            <span><b>[${m.index}]</b> (${esc(m.time || "")}) — ${esc(m.desc || "")}</span>
-          </label>`;
-        }).join("");
+      chamadosSummary.textContent = `${draft.chamados.length} chamado(s) detectado(s) — marque quais deseja enviar:`;
+
+      chamadosContainer.innerHTML = draft.chamados.map((ch) => {
+        const isSent = Boolean(ch.sentNow || ch.alreadySent);
+        const checkedAttr = isSent ? "" : "checked";
+        const sugSet = new Set(ch.suggestedMedia || []);
+        const sentBadge = isSent ? `<span class="badge-ok">✅ Já enviado</span>` : "";
+
+        const mediaHtml = !media.length
+          ? `<div class="muted">Nenhuma foto ou vídeo nas últimas 24h.</div>`
+          : media.map(m => {
+              const mChecked = sugSet.has(m.index) ? "checked" : "";
+              const isVid = m.fileType === "video";
+              const mediaUrl = `/api/integration/chamado-panel/media?conv_id=${currentConvId}&index=${m.index}&token=${encodeURIComponent(TOKEN)}`;
+              const thumbHtml = isVid
+                ? `<div class="media-video-thumb" onclick="event.preventDefault(); event.stopPropagation(); openMediaModal('${mediaUrl}', true)" title="Clique para assistir">🎬<span style="font-size:9px;">Vídeo</span></div>`
+                : `<img class="media-thumb" src="${mediaUrl}" loading="lazy" onclick="event.preventDefault(); event.stopPropagation(); openMediaModal('${mediaUrl}', false)" title="Clique para ampliar">`;
+              return `<label class="media-item">
+                <input type="checkbox" class="media-chk-${ch.index}" value="${m.index}" ${mChecked} style="margin-top:4px;">
+                ${thumbHtml}
+                <span><b>[${m.index}]</b> (${esc(m.time || "")}) — ${esc(m.desc || "")}</span>
+              </label>`;
+            }).join("");
+
+        return `<div class="chamado-box ${isSent ? "sent" : "selected"}" data-chamado-index="${ch.index}">
+          <div class="chamado-head">
+            <label class="chamado-check-label">
+              <input type="checkbox" class="chamado-select-chk" value="${ch.index}" ${checkedAttr} onchange="updateSelectedCount()">
+              <span>#${ch.index} — ${esc(ch.titulo || "Chamado")}</span>
+              ${sentBadge}
+            </label>
+            <button type="button" class="btn-success btn-sm" onclick="sendSingleItem(${ch.index})">🚀 Enviar só este</button>
+          </div>
+          <textarea id="draftText_${ch.index}">${esc(ch.draftText || "")}</textarea>
+          <div style="margin-top:8px;">
+            <div class="muted" style="font-weight:600;">📎 Mídias para este chamado (clique na foto para ampliar):</div>
+            <div class="media-list">${mediaHtml}</div>
+          </div>
+        </div>`;
+      }).join("");
+
+      updateSelectedCount();
+    }
+
+    window.updateSelectedCount = updateSelectedCount;
+
+    function buildPayloadForIndex(idx) {
+      const txtEl = document.getElementById(`draftText_${idx}`);
+      const mediaIndices = Array.from(document.querySelectorAll(`.media-chk-${idx}:checked`)).map(el => Number(el.value));
+      return {
+        chamado_index: idx,
+        media_indices: mediaIndices,
+        text: txtEl ? txtEl.value.trim() : "",
+      };
+    }
+
+    async function sendItems(items, resolveAfter) {
+      if (!currentConvId || !items.length) return;
+      btnSendSelected.disabled = true;
+      setStatus(`⏳ Enviando ${items.length} chamado(s) para o grupo...`, "muted");
+      try {
+        const res = await fetch(`/api/integration/chamado-panel/send?token=${encodeURIComponent(TOKEN)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            conv_id: currentConvId,
+            items,
+            resolve: resolveAfter,
+          })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || "Erro ao enviar");
+        if (data.draft) renderDraft(data.draft);
+        setStatus(
+          data.resolved
+            ? `✅ ${data.sentCount || items.length} chamado(s) enviado(s) para o grupo e conversa resolvida!`
+            : `✅ ${data.sentCount || items.length} chamado(s) enviado(s) para o grupo!`,
+          "ok"
+        );
+      } catch (e) {
+        setStatus("❌ " + e.message, "err");
+      } finally {
+        updateSelectedCount();
       }
     }
 
-    window.selectChamado = function(i) {
-      activeChamadoIdx = i;
-      renderDraft(currentDraft);
+    window.sendSingleItem = function(idx) {
+      const item = buildPayloadForIndex(idx);
+      const total = currentDraft?.chamados?.length || 1;
+      sendItems([item], total === 1);
     };
+
+    btnSendSelected.addEventListener("click", () => {
+      const indices = Array.from(document.querySelectorAll(".chamado-select-chk:checked")).map(el => Number(el.value));
+      if (!indices.length) return;
+      const items = indices.map(buildPayloadForIndex);
+      sendItems(items, true);
+    });
+
+    btnSelectAll.addEventListener("click", () => {
+      document.querySelectorAll(".chamado-select-chk").forEach(chk => { chk.checked = true; });
+      updateSelectedCount();
+    });
+    btnSelectNone.addEventListener("click", () => {
+      document.querySelectorAll(".chamado-select-chk").forEach(chk => { chk.checked = false; });
+      updateSelectedCount();
+    });
 
     async function loadExistingDraft(convId) {
       try {
         const res = await fetch(`/api/integration/chamado-panel/draft?conv_id=${convId}&token=${encodeURIComponent(TOKEN)}`);
         const data = await res.json();
-        if (data.success && data.draft) {
+        if (data.success && data.draft && Array.isArray(data.draft.chamados) && data.draft.chamados.length > 0) {
           renderDraft(data.draft);
-          setStatus("Rascunho carregado. Revise e clique em Enviar, ou gere novamente.", "ok");
+          setStatus(`Rascunho carregado (${data.draft.chamados.length} chamado(s)). Marque quais quer enviar.`, "ok");
         } else {
           draftCard.style.display = "none";
           osCard.style.display = "none";
-          setStatus("Pronto! Clique em 'Gerar Chamado' para analisar a conversa.", "muted");
+          setStatus("Pronto! Clique em 'Gerar Chamado' para analisar as últimas 24h da conversa.", "muted");
         }
       } catch (e) {
         setStatus("Erro ao carregar rascunho: " + e.message, "err");
@@ -435,7 +557,7 @@
     btnGenerate.addEventListener("click", async () => {
       if (!currentConvId) return;
       btnGenerate.disabled = true;
-      setStatus("⏳ Analisando conversa, fotos/vídeos e cruzando série com as O.S...", "muted");
+      setStatus("⏳ Analisando mensagens/mídias das últimas 24h e cruzando séries com as O.S...", "muted");
       try {
         const res = await fetch(`/api/integration/chamado-panel/generate?token=${encodeURIComponent(TOKEN)}`, {
           method: "POST",
@@ -444,40 +566,18 @@
         });
         const data = await res.json();
         if (!data.success) throw new Error(data.error || "Erro desconhecido");
-        activeChamadoIdx = 0;
-        renderDraft(data.draft);
-        setStatus("✅ Rascunho gerado! Confira o texto, O.S. e miniaturas antes de enviar.", "ok");
+        if (!data.draft || !Array.isArray(data.draft.chamados) || data.draft.chamados.length === 0) {
+          draftCard.style.display = "none";
+          osCard.style.display = "none";
+          setStatus("ℹ️ Nenhuma mensagem ou foto nova nas últimas 24h (1 dia). Para buscar antes disso, escreva 'tudo' acima.", "muted");
+        } else {
+          renderDraft(data.draft);
+          setStatus(`✅ ${data.draft.chamados.length} chamado(s) gerado(s)! Selecione quais enviar.`, "ok");
+        }
       } catch (e) {
         setStatus("❌ " + e.message, "err");
       } finally {
         btnGenerate.disabled = false;
-      }
-    });
-
-    btnSend.addEventListener("click", async () => {
-      if (!currentConvId || !currentDraft) return;
-      btnSend.disabled = true;
-      setStatus("⏳ Enviando para o grupo e resolvendo conversa...", "muted");
-      try {
-        const ch = currentDraft.chamados[activeChamadoIdx];
-        const mediaIndices = Array.from(document.querySelectorAll(".media-chk:checked")).map(el => Number(el.value));
-        const res = await fetch(`/api/integration/chamado-panel/send?token=${encodeURIComponent(TOKEN)}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            conv_id: currentConvId,
-            chamado_index: ch.index,
-            media_indices: mediaIndices,
-            text: draftText.value.trim()
-          })
-        });
-        const data = await res.json();
-        if (!data.success) throw new Error(data.error || "Erro ao enviar");
-        setStatus("✅ Chamado enviado para o grupo e conversa resolvida!", "ok");
-      } catch (e) {
-        setStatus("❌ " + e.message, "err");
-      } finally {
-        btnSend.disabled = false;
       }
     });
 

@@ -742,16 +742,19 @@ def api_chamado_panel_send():
     if not conv_id:
         return jsonify({"success": False, "error": "conv_id obrigatório."}), 400
     try:
+        payload = {"conv_id": int(conv_id), "resolve": body.get("resolve", True)}
+        if isinstance(body.get("items"), list) and body.get("items"):
+            payload["items"] = body["items"]
+        else:
+            payload["chamado_index"] = body.get("chamado_index") or 1
+            payload["media_indices"] = body.get("media_indices") or []
+            payload["text"] = str(body.get("text") or "")
+
         data = _proxy_bridge_json(
             "/internal/chamado-send",
             method="POST",
-            payload={
-                "conv_id": int(conv_id),
-                "chamado_index": body.get("chamado_index") or 1,
-                "media_indices": body.get("media_indices") or [],
-                "text": str(body.get("text") or ""),
-            },
-            timeout=30,
+            payload=payload,
+            timeout=65,
         )
         return jsonify({"success": True, **data})
     except Exception as exc:
