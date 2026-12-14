@@ -758,4 +758,24 @@ def api_chamado_panel_send():
         return jsonify({"success": False, "error": f"Falha ao enviar chamado: {exc}"}), 502
 
 
+@bp.route("/api/integration/chamado-panel/cancel", methods=["POST"])
+def api_chamado_panel_cancel():
+    if not _is_authorized_integration_read():
+        return jsonify({"success": False, "error": "Token ou sessão inválida."}), 401
+    body = request.get_json(silent=True) or {}
+    conv_id = body.get("conv_id")
+    if not conv_id:
+        return jsonify({"success": False, "error": "conv_id obrigatório."}), 400
+    try:
+        data = _proxy_bridge_json(
+            "/internal/chamado-cancel",
+            method="POST",
+            payload={"conv_id": int(conv_id)},
+            timeout=10,
+        )
+        return jsonify({"success": True, **data})
+    except Exception as exc:
+        return jsonify({"success": False, "error": f"Falha ao cancelar rascunho: {exc}"}), 502
+
+
 

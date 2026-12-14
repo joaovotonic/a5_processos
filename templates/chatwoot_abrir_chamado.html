@@ -76,6 +76,7 @@
     button:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-primary { background: var(--blue); color: #fff; }
     .btn-success { background: var(--green); color: #052e16; }
+    .btn-danger { background: #7f1d1d; color: #fecaca; border: 1px solid #991b1b; }
     .btn-ghost { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
     .os-item {
       background: #0f172a;
@@ -134,7 +135,8 @@
       <div id="mediaList" class="media-list"></div>
     </div>
 
-    <div class="row" style="margin-top:14px; justify-content: flex-end;">
+    <div class="row" style="margin-top:14px; justify-content: space-between;">
+      <button id="btnCancel" class="btn-danger">🗑️ Cancelar Rascunho</button>
       <button id="btnSend" class="btn-success">🚀 Enviar para o Grupo e Resolver</button>
     </div>
   </div>
@@ -149,6 +151,7 @@
     const statusBar = document.getElementById("statusBar");
     const btnGenerate = document.getElementById("btnGenerate");
     const btnSend = document.getElementById("btnSend");
+    const btnCancel = document.getElementById("btnCancel");
     const instructionInput = document.getElementById("instructionInput");
     const osCard = document.getElementById("osCard");
     const osList = document.getElementById("osList");
@@ -287,6 +290,29 @@
         setStatus("❌ " + e.message, "err");
       } finally {
         btnSend.disabled = false;
+      }
+    });
+
+    btnCancel.addEventListener("click", async () => {
+      if (!currentConvId || !currentDraft) return;
+      btnCancel.disabled = true;
+      setStatus("⏳ Cancelando rascunho...", "muted");
+      try {
+        const res = await fetch(`/api/integration/chamado-panel/cancel?token=${encodeURIComponent(TOKEN)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ conv_id: currentConvId })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || "Erro ao cancelar");
+        currentDraft = null;
+        draftCard.style.display = "none";
+        osCard.style.display = "none";
+        setStatus("🗑️ Rascunho cancelado. Clique em 'Gerar Chamado' quando quiser criar outro.", "muted");
+      } catch (e) {
+        setStatus("❌ " + e.message, "err");
+      } finally {
+        btnCancel.disabled = false;
       }
     });
 
