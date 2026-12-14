@@ -251,6 +251,30 @@
       max-width: 320px;
     }
     .toast.show { display: flex; }
+
+    .ia-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    .ia-bar.active {
+      border-color: #10b981;
+      background: rgba(6, 95, 70, 0.22);
+    }
+    .ia-pill {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
   </style>
 </head>
 <body>
@@ -258,6 +282,14 @@
   <div class="header">
     <div class="title">📋 Abrir Chamado <span id="convBadge" class="badge">Aguardando conversa...</span> <span class="badge">⏱️ Prazo: últimas 24h</span></div>
     <button id="btnGenerate" class="btn-primary" disabled>✨ Gerar Chamado (1 clique)</button>
+  </div>
+
+  <div id="iaBar" class="ia-bar">
+    <div>
+      <div id="iaPill" class="ia-pill">🤖 Atendimento IA: <span style="color:#9ca3af;">Desligado (Manual)</span></div>
+      <div id="iaHint" class="muted" style="font-size:12px; margin-top:2px;">Quando ativado, a IA responde só o que tem certeza. Dúvidas e aprovações vão para seu WhatsApp pessoal.</div>
+    </div>
+    <button id="btnToggleIa" class="btn-success btn-sm" disabled>▶️ Ativar IA nesta conversa</button>
   </div>
 
   <div class="card">
@@ -333,7 +365,64 @@
     const mediaModal = document.getElementById("mediaModal");
     const mediaModalBody = document.getElementById("mediaModalBody");
     const toastEl = document.getElementById("toast");
+    const iaBar = document.getElementById("iaBar");
+    const iaPill = document.getElementById("iaPill");
+    const iaHint = document.getElementById("iaHint");
+    const btnToggleIa = document.getElementById("btnToggleIa");
+    let currentContactName = "";
+    let currentIaEnabled = false;
     let toastTimer = null;
+
+    function renderIaBar(enabled, pendingCount = 0) {
+      currentIaEnabled = Boolean(enabled);
+      iaBar.classList.toggle("active", currentIaEnabled);
+      if (currentIaEnabled) {
+        iaPill.innerHTML = `🟢 Atendimento IA: <span style="color:#34d399;">ATIVO (Piloto)</span>` + (pendingCount > 0 ? ` <span class="badge-warn">⏳ ${pendingCount} pendente no seu WhatsApp</span>` : "");
+        iaHint.textContent = "A IA está atendendo esta conversa. Se não souber ou antes de enviar chamado, ela te chama no WhatsApp pessoal.";
+        btnToggleIa.textContent = "⏸️ Pausar IA e Assumir";
+        btnToggleIa.className = "btn-danger btn-sm";
+      } else {
+        iaPill.innerHTML = `🤖 Atendimento IA: <span style="color:#9ca3af;">Desligado (Manual)</span>`;
+        iaHint.textContent = "Ative apenas nas conversas que quiser testar o atendimento automático supervisionado.";
+        btnToggleIa.textContent = "▶️ Ativar IA nesta conversa";
+        btnToggleIa.className = "btn-success btn-sm";
+      }
+      btnToggleIa.disabled = !currentConvId;
+    }
+
+    async function loadIaStatus(convId) {
+      try {
+        const res = await fetch(`/api/integration/chamado-panel/autopilot?conv_id=${convId}&token=${encodeURIComponent(TOKEN)}`);
+        const data = await res.json();
+        if (data.success) {
+          renderIaBar(data.enabled, data.pendingCount || 0);
+        }
+      } catch {}
+    }
+
+    btnToggleIa.addEventListener("click", async () => {
+      if (!currentConvId) return;
+      btnToggleIa.disabled = true;
+      const targetState = !currentIaEnabled;
+      try {
+        const res = await fetch(`/api/integration/chamado-panel/autopilot?token=${encodeURIComponent(TOKEN)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            conv_id: currentConvId,
+            enabled: targetState,
+            contact_name: currentContactName
+          })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || "Erro ao alternar IA");
+        renderIaBar(data.enabled, 0);
+        showToast(data.enabled ? "🟢 IA ativada nesta conversa!" : "⏸️ IA pausada — você assumiu!");
+      } catch (e) {
+        setStatus("❌ " + e.message, "err");
+        btnToggleIa.disabled = false;
+      }
+    });
 
     function showToast(msg) {
       toastEl.textContent = msg;
@@ -591,10 +680,13 @@
     function setConversation(convId, label) {
       if (!convId || convId === currentConvId) return;
       currentConvId = convId;
+      currentContactName = label || "";
       convBadge.textContent = `#${convId}${label ? " • " + label : ""}`;
       btnGenerate.disabled = false;
       btnReplyOpened.disabled = false;
       btnReplyAskSerial.disabled = false;
+      btnToggleIa.disabled = false;
+      loadIaStatus(convId);
       loadExistingDraft(convId);
     }
 

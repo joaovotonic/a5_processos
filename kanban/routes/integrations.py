@@ -841,4 +841,39 @@ def api_chamado_panel_serial_history():
     return jsonify({"success": True, **res})
 
 
+@bp.route("/api/integration/chamado-panel/autopilot", methods=["GET", "POST"])
+def api_chamado_panel_autopilot():
+    """Consulta ou alterna o atendimento automático da IA para uma conversa específica."""
+    if not _is_authorized_integration_read():
+        return jsonify({"success": False, "error": "Token ou sessão inválida."}), 401
+    if request.method == "GET":
+        conv_id = request.args.get("conv_id", type=int)
+        if not conv_id:
+            return jsonify({"success": False, "error": "conv_id obrigatório."}), 400
+        try:
+            data = _proxy_bridge_json(f"/internal/autopilot-status?conv_id={conv_id}", method="GET", timeout=8)
+            return jsonify({"success": True, **data})
+        except Exception as exc:
+            return jsonify({"success": False, "error": f"Falha ao consultar IA: {exc}"}), 502
+
+    body = request.get_json(silent=True) or {}
+    conv_id = body.get("conv_id")
+    if not conv_id:
+        return jsonify({"success": False, "error": "conv_id obrigatório."}), 400
+    try:
+        data = _proxy_bridge_json(
+            "/internal/autopilot-toggle",
+            method="POST",
+            payload={
+                "conv_id": int(conv_id),
+                "enabled": bool(body.get("enabled")),
+                "contact_name": str(body.get("contact_name") or ""),
+            },
+            timeout=10,
+        )
+        return jsonify({"success": True, **data})
+    except Exception as exc:
+        return jsonify({"success": False, "error": f"Falha ao alternar IA: {exc}"}), 502
+
+
 
