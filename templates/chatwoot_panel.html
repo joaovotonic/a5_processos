@@ -453,10 +453,13 @@
         const serial = it.serial_number || it.serial || "";
         const osNum = it.os_number || "-";
         const stage = it.stage_label || "Registrada";
-        const pdfLink = it.pdf_id
-          ? `<a class="btn btn-light btn-sm" href="/api/integration/pdf-library/${encodeURIComponent(it.pdf_id)}/download?token=${encodeURIComponent(DASHBOARD_TOKEN)}" target="_blank" rel="noreferrer">📄 PDF</a>`
+        const pdfOpenBtn = it.pdf_id
+          ? `<a class="btn btn-light btn-sm" href="/api/integration/pdf-library/${encodeURIComponent(it.pdf_id)}/download?inline=1&token=${encodeURIComponent(DASHBOARD_TOKEN)}" target="_blank" rel="noreferrer">📄 Abrir O.S.</a>`
           : "";
-        const osLink = it.public_os_url
+        const pdfDlBtn = it.pdf_id
+          ? `<a class="btn btn-light btn-sm" href="/api/integration/pdf-library/${encodeURIComponent(it.pdf_id)}/download?token=${encodeURIComponent(DASHBOARD_TOKEN)}" download>⬇️ Baixar</a>`
+          : "";
+        const osLink = (!it.pdf_id && it.public_os_url)
           ? `<a class="btn btn-light btn-sm" href="${esc(it.public_os_url)}" target="_blank" rel="noreferrer">↗ O.S.</a>`
           : "";
         const copyBtn = it.suggested_whatsapp_reply
@@ -488,7 +491,8 @@
             </div>
             <div class="actions">
               ${copyBtn}
-              ${pdfLink}
+              ${pdfOpenBtn}
+              ${pdfDlBtn}
               ${osLink}
               <button type="button" id="detBtn_${idx}" class="btn btn-light btn-sm" onclick="toggleDetails(${idx})">Detalhes ▾</button>
             </div>

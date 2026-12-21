@@ -319,6 +319,27 @@ def api_integration_os_lookup():
         limit_int = 8
 
     items = lookup_os_records(q=q, phone=phone, limit=limit_int, include_finished=include_finished)
+    if items:
+        try:
+            from ..db import connect
+            os_nums = list({str(it.get("os_number") or "").strip().lstrip("0") for it in items if str(it.get("os_number") or "").strip()})
+            os_nums = [n for n in os_nums if n]
+            if os_nums:
+                pdf_map = {}
+                with connect() as conn:
+                    for n in os_nums:
+                        row = conn.execute(
+                            "SELECT id, filename FROM pdf_library WHERE ltrim(trim(os_number), '0') = ? ORDER BY id DESC LIMIT 1",
+                            (n,),
+                        ).fetchone()
+                        if row:
+                            pdf_map[n] = (row["id"], row["filename"])
+                for it in items:
+                    key = str(it.get("os_number") or "").strip().lstrip("0")
+                    if key in pdf_map:
+                        it["pdf_id"], it["pdf_filename"] = pdf_map[key]
+        except Exception:
+            pass
     return jsonify({
         "success": True,
         "count": len(items),
@@ -526,10 +547,11 @@ def api_pdf_library_download(pdf_id: int):
     abs_path, filename = resolve_safe_pdf_path(pdf_id)
     if not abs_path:
         return jsonify({"success": False, "error": "PDF não encontrado no acervo."}), 404
+    as_inline = request.args.get("inline", "").strip() in ("1", "true", "yes")
     return send_file(
         abs_path,
         mimetype="application/pdf",
-        as_attachment=True,
+        as_attachment=(not as_inline),
         download_name=filename,
     )
 
