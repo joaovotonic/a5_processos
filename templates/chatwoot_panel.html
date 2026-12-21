@@ -7,22 +7,25 @@
   <style>
     :root {
       --bg: #f8fafc;
-      --surface: #ffffff;
-      --surface-2: #f1f5f9;
-      --border: rgba(15, 23, 42, 0.12);
+      --card: #ffffff;
+      --soft: #f1f5f9;
+      --border: #e2e8f0;
       --text: #0f172a;
-      --muted: #475569;
+      --muted: #64748b;
       --accent: #0284c7;
+      --accent-bg: #e0f2fe;
+      --green: #059669;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 12px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      padding: 14px;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
       font-size: 13px;
-      line-height: 1.45;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
     }
     .hdr {
       display: flex;
@@ -33,185 +36,317 @@
     }
     .hdr-title {
       font-weight: 800;
-      font-size: 13px;
-      letter-spacing: 0.02em;
+      font-size: 14px;
+      letter-spacing: -0.2px;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
     }
-    .pill-dot {
+    .dot {
       width: 8px;
       height: 8px;
       border-radius: 999px;
-      background: #22c55e;
-      display: inline-block;
+      background: #10b981;
     }
-    .ctx-banner {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 7px 10px;
+    .link-top {
       font-size: 11.5px;
+      font-weight: 600;
       color: var(--muted);
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
+      text-decoration: none;
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 8px;
     }
-    .search-row {
+    .link-top:hover { color: var(--text); border-color: #94a3b8; }
+
+    .tabs {
       display: flex;
       gap: 6px;
-      margin-bottom: 12px;
+      background: var(--soft);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 10px;
     }
-    .search-row input {
+    .tab-btn {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 11.5px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all .15s;
+    }
+    .tab-btn.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .search-wrap input {
       flex: 1;
       min-width: 0;
-      background: var(--surface);
+      background: #fff;
       color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 8px 30px 8px 11px;
       font-size: 12.5px;
       outline: none;
+      font-family: inherit;
     }
-    .search-row input:focus { border-color: var(--accent); }
-    .btn {
-      background: var(--accent);
-      color: #fff;
+    .search-wrap input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.12); }
+    .clear-btn {
+      position: absolute;
+      right: 76px;
+      top: 50%;
+      transform: translateY(-50%);
       border: 0;
-      border-radius: 10px;
-      padding: 8px 12px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      cursor: pointer;
+      display: none;
+      padding: 2px 5px;
+    }
+    .btn {
+      border: 0;
+      border-radius: 9px;
+      padding: 8px 13px;
       font-weight: 700;
       font-size: 12px;
       cursor: pointer;
       white-space: nowrap;
+      background: #0f172a;
+      color: #fff;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
     }
-    .btn:hover { opacity: 0.92; }
-    .btn-ghost {
-      background: var(--surface-2);
+    .btn:hover { background: #1e293b; }
+    .btn-light {
+      background: #f1f5f9;
       color: var(--text);
       border: 1px solid var(--border);
     }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 11px;
+    .btn-light:hover { background: #e2e8f0; }
+    .btn-sky {
+      background: var(--accent-bg);
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+    .btn-sky:hover { background: #bae6fd; }
+    .btn-sm { padding: 5px 9px; font-size: 11.5px; border-radius: 7px; }
+
+    .ctx-line {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .ctx-line strong { color: var(--text); }
+
+    .chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
       margin-bottom: 10px;
     }
+    .chip {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #fff;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 9px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      transition: border-color .15s;
+    }
+    .card:hover { border-color: #cbd5e1; }
     .card-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      flex-wrap: wrap;
+      gap: 8px;
       margin-bottom: 6px;
     }
     .os-tag {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: ui-monospace, Consolas, monospace;
       font-weight: 800;
-      font-size: 13px;
+      font-size: 12.5px;
       color: var(--accent);
+      background: #f0f9ff;
+      padding: 2px 7px;
+      border-radius: 6px;
     }
     .badge {
       font-size: 10.5px;
-      font-weight: 800;
-      padding: 3px 8px;
+      font-weight: 700;
+      padding: 2px 8px;
       border-radius: 999px;
       text-transform: uppercase;
       letter-spacing: 0.02em;
+      background: #f1f5f9;
+      color: #334155;
     }
-    .tone-emerald { background: rgba(16, 185, 129, 0.18); color: #10b981; }
-    .tone-blue, .tone-sky, .tone-cyan { background: rgba(56, 189, 248, 0.18); color: #38bdf8; }
-    .tone-teal { background: rgba(20, 184, 166, 0.18); color: #14b8a6; }
-    .tone-indigo { background: rgba(99, 102, 241, 0.18); color: #818cf8; }
-    .tone-amber, .tone-orange { background: rgba(245, 158, 11, 0.18); color: #f59e0b; }
-    .tone-rose { background: rgba(244, 63, 94, 0.18); color: #f43f5e; }
-    .client {
-      font-weight: 800;
-      font-size: 12.5px;
-      margin-bottom: 2px;
+    .tone-emerald, .tone-green { background: #ecfdf5; color: #047857; }
+    .tone-blue, .tone-sky, .tone-cyan { background: #e0f2fe; color: #0369a1; }
+    .tone-teal { background: #ccfbf1; color: #0f766e; }
+    .tone-indigo { background: #e0e7ff; color: #4338ca; }
+    .tone-amber, .tone-orange { background: #fef3c7; color: #b45309; }
+    .tone-rose, .tone-red { background: #ffe4e6; color: #be123c; }
+
+    .card-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
     }
-    .meta {
-      font-size: 11.5px;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .defect {
-      font-size: 11.5px;
-      background: var(--surface-2);
-      border-radius: 8px;
-      padding: 6px 8px;
-      margin: 6px 0;
+    .scale-box {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: #f8fafc;
       border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
+    .scale-box svg { width: 22px; height: 22px; }
+    .client { font-weight: 700; font-size: 13px; color: var(--text); }
+    .submeta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .submeta b { color: #334155; }
+
+    .details {
+      display: none;
+      margin-top: 9px;
+      padding-top: 9px;
+      border-top: 1px dashed var(--border);
+    }
+    .details.open { display: block; }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 6px;
+      margin-bottom: 7px;
+      font-size: 11.5px;
+    }
+    .detail-kv {
+      background: #f8fafc;
+      border: 1px solid #f1f5f9;
+      border-radius: 7px;
+      padding: 5px 8px;
+    }
+    .detail-kv span { display: block; font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .text-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 12px;
+      margin-top: 5px;
+      color: #1e293b;
+    }
+
     .actions {
       display: flex;
       gap: 6px;
       flex-wrap: wrap;
-      margin-top: 8px;
+      margin-top: 9px;
     }
-    .actions button, .actions a {
-      flex: 1;
-      text-align: center;
-      text-decoration: none;
-      font-size: 11.5px;
-      padding: 6px 8px;
-      border-radius: 8px;
-      font-weight: 700;
-      cursor: pointer;
-    }
+    .actions .grow { flex: 1; }
+
     .empty {
       text-align: center;
       color: var(--muted);
-      padding: 24px 12px;
-      background: var(--surface);
-      border: 1px dashed var(--border);
+      padding: 24px 14px;
+      background: #fff;
+      border: 1px dashed #cbd5e1;
       border-radius: 12px;
+      font-size: 12.5px;
     }
     .toast {
       position: fixed;
-      bottom: 12px;
-      left: 12px;
-      right: 12px;
-      background: #10b981;
-      color: #052e16;
-      font-weight: 800;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      font-weight: 600;
       font-size: 12px;
-      text-align: center;
-      padding: 8px 12px;
-      border-radius: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
       display: none;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+      z-index: 99;
+      white-space: nowrap;
     }
   </style>
 </head>
 <body>
   <div class="hdr">
-    <div class="hdr-title"><span class="pill-dot"></span><span>Esteira A5 • Ordens de Serviço</span></div>
-    <a class="btn btn-ghost" style="padding:4px 8px;font-size:11px;text-decoration:none" href="{{ public_url }}/admin" target="_blank" rel="noreferrer">Abrir Painel ↗</a>
+    <div class="hdr-title"><span class="dot"></span><span>Esteira A5</span></div>
+    <a class="link-top" href="{{ public_url }}/admin" target="_blank" rel="noreferrer">Abrir Painel ↗</a>
   </div>
 
-  <div id="ctxBanner" class="ctx-banner">
-    <span id="ctxText">Aguardando conversa do Chatwoot...</span>
-    <button id="ctxResetBtn" class="btn btn-ghost" style="padding:3px 7px;font-size:10.5px;display:none" onclick="loadFromContext()">Cliente atual</button>
+  <div class="tabs">
+    <button class="tab-btn active" id="tabClient" onclick="switchTab('client')">Cliente atual</button>
+    <button class="tab-btn" id="tabRecent" onclick="switchTab('recent')">Recentes</button>
+    <button class="tab-btn" id="tabSerial" onclick="switchTab('serial')">Por série</button>
   </div>
 
-  <form class="search-row" onsubmit="event.preventDefault(); searchManual();">
-    <input id="qInput" type="text" placeholder="Buscar O.S., cliente ou nº de série..." autocomplete="off" />
+  <form class="search-wrap" onsubmit="event.preventDefault(); runSearch();">
+    <input id="qInput" type="text" placeholder="Buscar O.S., loja ou série..." oninput="toggleClear()" autocomplete="off" />
+    <button type="button" id="clearBtn" class="clear-btn" onclick="clearSearch()" title="Limpar">✕</button>
     <button type="submit" class="btn">Buscar</button>
   </form>
 
+  <div class="ctx-line">
+    <span id="ctxText">Aguardando conversa...</span>
+    <span id="countText"></span>
+  </div>
+
+  <div id="stageChips" class="chips"></div>
   <div id="results"></div>
-  <div id="toast" class="toast">Mensagem copiada!</div>
+  <div id="toast" class="toast">Copiado!</div>
 
   <script>
     const DASHBOARD_TOKEN = {{ dashboard_token | tojson }};
-    const PUBLIC_URL = {{ public_url | tojson }};
     let currentContactPhone = "";
     let currentContactName = "";
-    let lastItems = [];
+    let activeTab = "client";
+    let allItems = [];
+    let activeStage = "";
 
     function esc(v) {
       return String(v || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -225,13 +360,37 @@
       window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 2200);
     }
 
+    function toggleClear() {
+      const hasVal = Boolean(document.getElementById("qInput").value.trim());
+      document.getElementById("clearBtn").style.display = hasVal ? "block" : "none";
+    }
+
+    function clearSearch() {
+      document.getElementById("qInput").value = "";
+      toggleClear();
+      switchTab(activeTab);
+    }
+
+    function scaleSvg(modelName) {
+      const up = String(modelName || "").toUpperCase();
+      if (up.includes("8217")) {
+        return `<svg viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="1.8"><rect x="3" y="9" width="18" height="7" rx="1.5" fill="#e0f2fe"/><rect x="8" y="11.5" width="8" height="2.2" rx="0.5" fill="#0284c7" stroke="none"/></svg>`;
+      }
+      if (up.includes("2099") || up.includes("2180") || up.includes("PLATAF") || up.includes("BC200")) {
+        return `<svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="1.8"><rect x="3" y="16" width="14" height="3.5" rx="1" fill="#d1fae5"/><path d="M18 19V5"/><rect x="14.5" y="3" width="6.5" height="4.5" rx="1" fill="#059669" stroke="none"/></svg>`;
+      }
+      if (up.includes("PONTO") || up.includes("REL")) {
+        return `<svg viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="#ede9fe"/><rect x="8" y="6" width="8" height="5" rx="1" fill="#7c3aed" stroke="none"/><circle cx="12" cy="15.5" r="2"/></svg>`;
+      }
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="1.7"><path d="M3 14h15l-1 5.5H4L3 14z" fill="#e2e8f0"/><path d="M16 14V5"/><rect x="11.5" y="3" width="8.5" height="4.5" rx="1" fill="#0284c7" stroke="none"/></svg>`;
+    }
+
     async function copyReply(idx) {
-      const item = lastItems[idx];
+      const item = allItems[idx];
       if (!item) return;
-      const txt = item.suggested_whatsapp_reply || "";
+      const txt = item.suggested_whatsapp_reply || `O.S. ${item.os_number || ""} — ${item.stage_label || ""}`;
       try {
         await navigator.clipboard.writeText(txt);
-        showToast("Resposta da O.S. " + item.os_number + " copiada! Cole no chat.");
       } catch {
         const ta = document.createElement("textarea");
         ta.value = txt;
@@ -239,84 +398,210 @@
         ta.select();
         document.execCommand("copy");
         ta.remove();
-        showToast("Resposta copiada!");
       }
+      showToast(`Resposta da O.S. ${item.os_number || ""} copiada!`);
     }
 
-    function renderItems(items, emptyMsg) {
-      lastItems = items || [];
-      const wrap = document.getElementById("results");
-      if (!lastItems.length) {
-        wrap.innerHTML = `<div class="empty">${esc(emptyMsg || "Nenhuma O.S. localizada.")}</div>`;
+    function toggleDetails(idx) {
+      const el = document.getElementById(`det_${idx}`);
+      const btn = document.getElementById(`detBtn_${idx}`);
+      if (!el) return;
+      const isOpen = el.classList.toggle("open");
+      if (btn) btn.textContent = isOpen ? "Ocultar ▴" : "Detalhes ▾";
+    }
+
+    function renderChips() {
+      const wrap = document.getElementById("stageChips");
+      const counts = new Map();
+      for (const it of allItems) {
+        const lbl = it.stage_label || "Em andamento";
+        counts.set(lbl, (counts.get(lbl) || 0) + 1);
+      }
+      if (counts.size <= 1) {
+        wrap.innerHTML = "";
         return;
       }
-      wrap.innerHTML = lastItems.map((it, idx) => {
-        const eq = [it.equipment_type, it.equipment_model].filter(Boolean).join(" • ");
-        const extras = [
-          it.serial_number ? `Série: <b>${esc(it.serial_number)}</b>` : "",
-          it.tech_name ? `Técnico: <b>${esc(it.tech_name)}</b>` : "",
-          it.shelf_location ? `Local: <b>${esc(it.shelf_location)}</b>` : "",
-          it.inmetro_seal ? `Lacre: <b>${esc(it.inmetro_seal)}</b>` : "",
-          it.created_at ? `Entrada: ${esc(String(it.created_at).slice(0, 10))}` : "",
-        ].filter(Boolean).join(" • ");
+      let html = `<button class="chip ${activeStage === "" ? "active" : ""}" onclick="setStage('')">Todas (${allItems.length})</button>`;
+      for (const [lbl, cnt] of counts) {
+        html += `<button class="chip ${activeStage === lbl ? "active" : ""}" onclick="setStage('${esc(lbl).replace(/'/g, "\\'")}')">${esc(lbl)} (${cnt})</button>`;
+      }
+      wrap.innerHTML = html;
+    }
+
+    function setStage(stage) {
+      activeStage = stage;
+      renderChips();
+      renderList();
+    }
+
+    function renderList(emptyMsg) {
+      const wrap = document.getElementById("results");
+      const filtered = activeStage
+        ? allItems.filter((it) => (it.stage_label || "Em andamento") === activeStage)
+        : allItems;
+
+      document.getElementById("countText").textContent = filtered.length ? `${filtered.length} O.S.` : "";
+
+      if (!filtered.length) {
+        wrap.innerHTML = `<div class="empty">${esc(emptyMsg || "Nenhuma O.S. encontrada.")}</div>`;
+        return;
+      }
+
+      wrap.innerHTML = filtered.map((it) => {
+        const idx = allItems.indexOf(it);
+        const eq = [it.equipment_type, it.equipment_model || it.model].filter(Boolean).join(" • ") || "Equipamento";
+        const serial = it.serial_number || it.serial || "";
+        const osNum = it.os_number || "-";
+        const stage = it.stage_label || "Registrada";
+        const pdfLink = it.pdf_id
+          ? `<a class="btn btn-light btn-sm" href="/api/integration/pdf-library/${encodeURIComponent(it.pdf_id)}/download?token=${encodeURIComponent(DASHBOARD_TOKEN)}" target="_blank" rel="noreferrer">📄 PDF</a>`
+          : "";
+        const osLink = it.public_os_url
+          ? `<a class="btn btn-light btn-sm" href="${esc(it.public_os_url)}" target="_blank" rel="noreferrer">↗ O.S.</a>`
+          : "";
+        const copyBtn = it.suggested_whatsapp_reply
+          ? `<button type="button" class="btn btn-sky btn-sm grow" onclick="copyReply(${idx})">📋 Copiar resposta</button>`
+          : "";
+
         return `
           <div class="card">
             <div class="card-top">
-              <span class="os-tag">O.S. ${esc(it.os_number)}</span>
-              <span class="badge tone-${esc(it.badge_tone || 'sky')}">${esc(it.stage_label)}</span>
+              <span class="os-tag">O.S. ${esc(osNum)}</span>
+              <span class="badge tone-${esc(it.badge_tone || 'sky')}">${esc(stage)}</span>
             </div>
-            <div class="client">${esc(it.client_name)}</div>
-            <div class="meta">${esc(eq)}</div>
-            ${extras ? `<div class="meta">${extras}</div>` : ""}
-            ${it.reported_defect ? `<div class="defect"><b>Defeito:</b> ${esc(it.reported_defect)}</div>` : ""}
-            ${it.technical_report ? `<div class="defect"><b>Laudo:</b> ${esc(it.technical_report)}</div>` : ""}
+            <div class="card-main">
+              <div class="scale-box">${scaleSvg(eq)}</div>
+              <div style="min-width:0;flex:1;">
+                <div class="client">${esc(it.client_name || it.store_name || "Cliente")}</div>
+                <div class="submeta">${esc(eq)}${serial ? ` • Série <b>${esc(serial)}</b>` : ""}${it.date_br ? ` • ${esc(it.date_br)}` : ""}</div>
+              </div>
+            </div>
+            <div id="det_${idx}" class="details">
+              <div class="detail-grid">
+                ${it.tech_name ? `<div class="detail-kv"><span>Técnico</span>${esc(it.tech_name)}</div>` : ""}
+                ${it.shelf_location ? `<div class="detail-kv"><span>Local</span>${esc(it.shelf_location)}</div>` : ""}
+                ${it.inmetro_seal ? `<div class="detail-kv"><span>Lacre</span>${esc(it.inmetro_seal)}</div>` : ""}
+                ${it.created_at ? `<div class="detail-kv"><span>Entrada</span>${esc(String(it.created_at).slice(0, 10))}</div>` : ""}
+              </div>
+              ${(it.reported_defect || it.defect) ? `<div class="text-box"><b>Defeito:</b> ${esc(it.reported_defect || it.defect)}</div>` : ""}
+              ${it.technical_report ? `<div class="text-box"><b>Laudo:</b> ${esc(it.technical_report)}</div>` : ""}
+            </div>
             <div class="actions">
-              <button type="button" class="btn" onclick="copyReply(${idx})">📋 Copiar resposta</button>
-              <a class="btn btn-ghost" href="${esc(it.public_os_url)}" target="_blank" rel="noreferrer">🔗 Ver O.S.</a>
+              ${copyBtn}
+              ${pdfLink}
+              ${osLink}
+              <button type="button" id="detBtn_${idx}" class="btn btn-light btn-sm" onclick="toggleDetails(${idx})">Detalhes ▾</button>
             </div>
-          </div>
-        `;
+          </div>`;
       }).join("");
     }
 
     async function fetchOs({ q = "", phone = "" }) {
       const wrap = document.getElementById("results");
+      document.getElementById("stageChips").innerHTML = "";
+      document.getElementById("countText").textContent = "";
       wrap.innerHTML = `<div class="empty">Consultando Esteira A5...</div>`;
+      activeStage = "";
       try {
         const params = new URLSearchParams();
         if (q) params.set("q", q);
         if (phone) params.set("phone", phone);
-        params.set("limit", "10");
+        params.set("limit", "15");
         const res = await fetch(`/api/integration/os-lookup?${params.toString()}`, {
           headers: { "X-A5-Dashboard-Token": DASHBOARD_TOKEN },
         });
         const data = await res.json();
-        if (!res.ok || !data.success) {
-          throw new Error(data.error || "Erro ao consultar Esteira");
-        }
-        renderItems(
-          data.items || [],
-          q || phone
-            ? "Nenhuma O.S. encontrada para este cliente. Use a busca acima pelo número da O.S. ou nome da loja."
-            : "Nenhuma O.S. ativa encontrada."
-        );
+        if (!res.ok || !data.success) throw new Error(data.error || "Erro ao consultar Esteira");
+        allItems = data.items || [];
+        renderChips();
+        renderList(q || phone ? "Nenhuma O.S. encontrada para essa busca." : "Nenhuma O.S. ativa encontrada.");
       } catch (err) {
+        allItems = [];
         wrap.innerHTML = `<div class="empty">⚠️ ${esc(err.message)}</div>`;
       }
     }
 
-    function searchManual() {
-      const q = document.getElementById("qInput").value.trim();
-      fetchOs({ q });
+    async function fetchBySerial(serial) {
+      const wrap = document.getElementById("results");
+      document.getElementById("stageChips").innerHTML = "";
+      document.getElementById("countText").textContent = "";
+      activeStage = "";
+      if (!serial || serial.trim().length < 4) {
+        allItems = [];
+        wrap.innerHTML = `<div class="empty">Digite ao menos 4 dígitos do número de série acima e clique em <b>Buscar</b>.</div>`;
+        return;
+      }
+      wrap.innerHTML = `<div class="empty">Buscando histórico da série <b>${esc(serial)}</b>...</div>`;
+      try {
+        const res = await fetch(`/api/integration/chamado-panel/serial-history?serial=${encodeURIComponent(serial.trim())}&token=${encodeURIComponent(DASHBOARD_TOKEN)}`);
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || "Erro na consulta");
+        const st = data.store || {};
+        allItems = (data.orders || []).map((o) => ({
+          os_number: o.os_number,
+          stage_label: o.stage_label || "Acervo PDF",
+          badge_tone: o.pdf_id ? "emerald" : "sky",
+          client_name: o.store_name || st.store_name || o.client_name || "Cliente",
+          model: st.model || "",
+          serial_number: st.serial_number || serial.trim(),
+          date_br: o.date_br || "",
+          defect: o.defect || "",
+          technical_report: o.technical_report || "",
+          pdf_id: o.pdf_id || null,
+          public_os_url: o.public_os_url || "",
+        }));
+        document.getElementById("ctxText").innerHTML = st.store_name
+          ? `Série <strong>${esc(st.serial_number || serial)}</strong> → <strong>${esc(st.store_name)}</strong>`
+          : `Busca por série: <strong>${esc(serial)}</strong>`;
+        renderChips();
+        renderList(`Nenhuma O.S. encontrada para a série ${serial}.`);
+      } catch (err) {
+        allItems = [];
+        wrap.innerHTML = `<div class="empty">⚠️ ${esc(err.message)}</div>`;
+      }
     }
 
-    function loadFromContext() {
-      document.getElementById("qInput").value = "";
-      const isGenericName = !currentContactName || /^\+?\d[\d\s\-()]+$/.test(currentContactName.trim());
-      fetchOs({
-        phone: currentContactPhone,
-        q: isGenericName ? "" : currentContactName,
-      });
+    function switchTab(tab) {
+      activeTab = tab;
+      document.getElementById("tabClient").classList.toggle("active", tab === "client");
+      document.getElementById("tabRecent").classList.toggle("active", tab === "recent");
+      document.getElementById("tabSerial").classList.toggle("active", tab === "serial");
+      const qInput = document.getElementById("qInput");
+
+      if (tab === "client") {
+        qInput.placeholder = "Filtrar O.S., loja ou série...";
+        if (currentContactPhone || currentContactName) {
+          document.getElementById("ctxText").innerHTML = `Cliente: <strong>${esc(currentContactName || "Sem nome")}</strong>`;
+          const isNum = !currentContactName || /^\+?\d[\d\s\-()]+$/.test(currentContactName.trim());
+          fetchOs({ phone: currentContactPhone, q: isNum ? "" : currentContactName });
+        } else {
+          document.getElementById("ctxText").textContent = "Aguardando cliente da conversa";
+          fetchOs({});
+        }
+      } else if (tab === "recent") {
+        qInput.placeholder = "Buscar qualquer O.S. ou loja...";
+        document.getElementById("ctxText").textContent = "Últimas O.S. da oficina";
+        fetchOs({});
+      } else {
+        qInput.placeholder = "Digite o nº de série (ex: 13015998)...";
+        qInput.focus();
+        document.getElementById("ctxText").textContent = "Consulta direta no acervo (O.S. + PDFs)";
+        fetchBySerial(qInput.value.trim());
+      }
+    }
+
+    function runSearch() {
+      const q = document.getElementById("qInput").value.trim();
+      if (activeTab === "serial" || (/^\d{5,12}$/.test(q) && activeTab !== "recent")) {
+        activeTab = "serial";
+        document.getElementById("tabClient").classList.remove("active");
+        document.getElementById("tabRecent").classList.remove("active");
+        document.getElementById("tabSerial").classList.add("active");
+        fetchBySerial(q);
+      } else {
+        document.getElementById("ctxText").innerHTML = q ? `Busca: <strong>${esc(q)}</strong>` : "Últimas O.S. da oficina";
+        fetchOs({ q });
+      }
     }
 
     window.addEventListener("message", (event) => {
@@ -331,21 +616,17 @@
       if (nextPhone !== currentContactPhone || nextName !== currentContactName) {
         currentContactPhone = nextPhone;
         currentContactName = nextName;
-        document.getElementById("ctxText").textContent =
-          `Cliente: ${nextName || "Sem nome"}${nextPhone ? " (" + nextPhone + ")" : ""}`;
-        document.getElementById("ctxResetBtn").style.display = "inline-block";
-        loadFromContext();
+        if (activeTab === "client") switchTab("client");
       }
     });
 
-    // Solicita o contexto da conversa atual ao Chatwoot e faz carga inicial
     try { window.parent.postMessage("chatwoot-dashboard-app:fetch-info", "*"); } catch {}
     setTimeout(() => {
       if (!currentContactPhone && !currentContactName) {
-        document.getElementById("ctxText").textContent = "Mostrando O.S. recentes da oficina";
+        document.getElementById("ctxText").textContent = "Últimas O.S. da oficina";
         fetchOs({});
       }
-    }, 900);
+    }, 800);
   </script>
 </body>
 </html>
