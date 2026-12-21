@@ -1513,14 +1513,14 @@
             const timerHTML = buildTimerBlockHTML(c, variant === "compact");
             const rawAdminNotes = (c.admin_notes || "").trim();
             const isNaoAutCard = Boolean(c.list_title && /N[ÃA]O AUTORIZAD/i.test(c.list_title));
-            const showAdminNotes = Boolean(rawAdminNotes) && (variant === "orc" || variant === "queue") && !isNaoAutCard;
+            const showAdminNotes = Boolean(rawAdminNotes) && !isNaoAutCard;
             const noteTone = (isUrg || isGar || isOver36h)
                 ? "bg-black/35 border-white/35 text-white"
                 : "bg-amber-400/20 border-amber-400/65 text-amber-950 dark:text-amber-100";
             const adminNotesHTML = showAdminNotes
-                ? `<div class="mt-1.5 px-2 py-1 rounded-lg border ${noteTone} text-[11px] xl:text-xs font-extrabold leading-snug flex items-start gap-1.5" title="Anotação interna (Priscila)">
+                ? `<div class="mt-1.5 px-2 py-1 rounded-lg border ${noteTone} ${variant === "compact" ? "text-[10px]" : "text-[11px] xl:text-xs"} font-extrabold leading-snug flex items-start gap-1.5" title="Anotação interna (Priscila)">
                        <i data-lucide="sticky-note" class="w-3.5 h-3.5 shrink-0 mt-0.5 opacity-95"></i>
-                       <span class="line-clamp-2 break-words"><span class="uppercase opacity-85 mr-1">Obs:</span>${esc(rawAdminNotes)}</span>
+                       <span class="${variant === "compact" ? "line-clamp-1" : "line-clamp-2"} break-words"><span class="uppercase opacity-85 mr-1">Obs:</span>${esc(rawAdminNotes)}</span>
                    </div>`
                 : "";
 
@@ -1548,6 +1548,7 @@
                         </div>
                         ${entryDateHTML}
                     </div>
+                    ${adminNotesHTML}
                     ${timerHTML}
                 `;
             }
@@ -1560,6 +1561,7 @@
                     </div>
                     <div class="font-extrabold text-[11.5px] uppercase truncate">${esc(c.client_name)}</div>
                     <div class="text-[10px] text-slate-600 dark:text-sky-200/80 truncate font-semibold">${esc(c.equipment_model || c.equipment_type || '')}</div>
+                    ${adminNotesHTML}
                     ${timerHTML}
                 `;
             }
