@@ -321,7 +321,6 @@ def api_integration_os_lookup():
     items = lookup_os_records(q=q, phone=phone, limit=limit_int, include_finished=include_finished)
     if items:
         try:
-            from ..db import connect
             os_nums = list({str(it.get("os_number") or "").strip().lstrip("0") for it in items if str(it.get("os_number") or "").strip()})
             os_nums = [n for n in os_nums if n]
             if os_nums:
