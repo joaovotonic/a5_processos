@@ -1408,6 +1408,7 @@
                 getTvCardToneClass(c, variant || "queue"),
                 c.timer_end_at,
                 c.timer_label,
+                c.admin_notes || "",
                 variant || "queue",
                 (c.labels || []).map(l => `${l.name}:${l.color}`)
             ]);
@@ -1510,6 +1511,18 @@
                 : "bg-sky-400/18 text-sky-700 dark:text-sky-100 border-sky-400/40";
 
             const timerHTML = buildTimerBlockHTML(c, variant === "compact");
+            const rawAdminNotes = (c.admin_notes || "").trim();
+            const isNaoAutCard = Boolean(c.list_title && /N[ÃA]O AUTORIZAD/i.test(c.list_title));
+            const showAdminNotes = Boolean(rawAdminNotes) && (variant === "orc" || variant === "queue") && !isNaoAutCard;
+            const noteTone = (isUrg || isGar || isOver36h)
+                ? "bg-black/35 border-white/35 text-white"
+                : "bg-amber-400/20 border-amber-400/65 text-amber-950 dark:text-amber-100";
+            const adminNotesHTML = showAdminNotes
+                ? `<div class="mt-1.5 px-2 py-1 rounded-lg border ${noteTone} text-[11px] xl:text-xs font-extrabold leading-snug flex items-start gap-1.5" title="Anotação interna (Priscila)">
+                       <i data-lucide="sticky-note" class="w-3.5 h-3.5 shrink-0 mt-0.5 opacity-95"></i>
+                       <span class="line-clamp-2 break-words"><span class="uppercase opacity-85 mr-1">Obs:</span>${esc(rawAdminNotes)}</span>
+                   </div>`
+                : "";
 
             if (variant === "hero") {
                 const phaseTag = buildPhaseTagHTML(c);
@@ -1575,6 +1588,7 @@
                     </div>
                     ${entryDateHTML}
                 </div>
+                ${adminNotesHTML}
                 ${timerHTML}
             `;
         }
