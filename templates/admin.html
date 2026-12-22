@@ -2383,6 +2383,7 @@
             const hasFaltaPeca = isLabelActive("FALTA PEÇA") || isLabelActive("Falta Peça");
             const isUrgent = isLabelActive("URGENTE") || isLabelActive("URGÊNCIA");
             const isWarranty = isLabelActive("EM GARANTIA");
+            const hasSemConserto = isLabelActive("SEM CONSERTO");
 
             let labelsSectionHTML = "";
 
@@ -2427,6 +2428,19 @@
                                     <span>EM GARANTIA</span>
                                 </span>
                                 <span class="text-xs">${isWarranty ? '✓ Marcado' : '+ Marcar'}</span>
+                            </button>
+
+                            <button type="button" onclick="toggleCardLabelDirect(${card.id}, 'SEM CONSERTO', '#BE123C')"
+                                class="px-4 py-2.5 rounded-xl border text-xs font-black transition flex items-center justify-between shadow-sm ${
+                                    hasSemConserto 
+                                        ? 'bg-rose-800 hover:bg-rose-700 text-white border-rose-800 shadow-rose-800/30 ring-2 ring-rose-400/50' 
+                                        : 'bg-white dark:bg-zinc-900 border-slate-300 dark:border-zinc-700 text-slate-700 dark:text-zinc-300 hover:border-rose-600'
+                                }">
+                                <span class="flex items-center gap-2">
+                                    <span>🚫</span>
+                                    <span>SEM CONSERTO</span>
+                                </span>
+                                <span class="text-xs">${hasSemConserto ? '✓ Marcado' : '+ Marcar'}</span>
                             </button>
                         </div>
                     </div>
@@ -2480,6 +2494,17 @@
                                 <span>🛡️</span>
                                 <span>EM GARANTIA</span>
                                 <span class="text-[10px] opacity-80">${isWarranty ? '✓' : '+'}</span>
+                            </button>
+
+                            <button type="button" onclick="toggleCardLabelDirect(${card.id}, 'SEM CONSERTO', '#BE123C')"
+                                class="px-3.5 py-2 rounded-xl border text-xs font-black transition flex items-center gap-2 shadow-sm ${
+                                    hasSemConserto 
+                                        ? 'bg-rose-800 hover:bg-rose-700 text-white border-rose-800 shadow-rose-800/30 ring-2 ring-rose-400/50' 
+                                        : 'bg-white dark:bg-zinc-900 border-slate-300 dark:border-zinc-700 text-slate-700 dark:text-zinc-300 hover:border-rose-600'
+                                }">
+                                <span>🚫</span>
+                                <span>SEM CONSERTO</span>
+                                <span class="text-[10px] opacity-80">${hasSemConserto ? '✓' : '+'}</span>
                             </button>
 
                             <button type="button" onclick="addNewCustomLabel(${card.id})"

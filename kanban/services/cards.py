@@ -1091,8 +1091,8 @@ def toggle_card_label(card_id, label_name, color=None, text_color="#FFFFFF", pri
         is_orcamentos = bool(cur_list and rules.is_orcamento_entry_list(cur_list))
 
         if is_orcamentos:
-            if u_name not in ("URGENTE", "URGÊNCIA", "EM GARANTIA"):
-                raise ApiError("Na fila de Orçamentos, apenas as opções URGÊNCIA e EM GARANTIA são permitidas.")
+            if u_name not in ("URGENTE", "URGÊNCIA", "EM GARANTIA", "SEM CONSERTO"):
+                raise ApiError("Na fila de Orçamentos, apenas as opções URGÊNCIA, EM GARANTIA e SEM CONSERTO são permitidas.")
 
         try:
             labels = json.loads(card_row["labels_json"] or "[]")
