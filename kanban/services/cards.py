@@ -1134,6 +1134,9 @@ def toggle_card_label(card_id, label_name, color=None, text_color="#FFFFFF", pri
                 elif u_name == "AGUARDANDO PAGAMENTO":
                     final_color = color or "#EC4899"
                     final_priority = 1
+                elif u_name == "SEM CONSERTO":
+                    final_color = color or "#BE123C"
+                    final_priority = 5
                 else:
                     final_color = color or "#3B82F6"
                     final_priority = priority
