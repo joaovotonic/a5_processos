@@ -158,6 +158,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
   const hasFaltaPeca = isLabelActive('FALTA PEÇA');
   const isUrgent = isLabelActive('URGENTE') || isLabelActive('URGÊNCIA');
   const isWarranty = isLabelActive('EM GARANTIA');
+  const isSemConserto = isLabelActive('SEM CONSERTO');
 
   const handleToggleLabel = async (name: string, color: string) => {
     const res = await apiJson<{ success?: boolean; error?: string }>(`/api/cards/${card.id}/toggle-label`, {
@@ -286,6 +287,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
     { name: 'AGUARDANDO', label: '⏳ Aguardando', color: '#F59E0B' },
     { name: 'FEITO ORÇ.', label: '🔬 Feito Orç.', color: '#0EA5E9' },
     { name: 'AGUARDANDO PAGAMENTO', label: '💳 Pagamento', color: '#EC4899' },
+    { name: 'SEM CONSERTO', label: '🚫 Sem Conserto', color: '#BE123C' },
   ];
 
   return (
@@ -509,7 +511,7 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
             </div>
 
             {isOrcamentosCol ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <button
                   type="button"
                   onClick={() => handleToggleLabel('URGENTE', '#EF4444')}
@@ -529,6 +531,16 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
                 >
                   <span>🛡️ EM GARANTIA</span>
                   <span>{isWarranty ? '✓ Marcado' : '+ Marcar'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleLabel('SEM CONSERTO', '#BE123C')}
+                  className={`px-4 py-2.5 rounded-xl border text-xs font-black flex items-center justify-between cursor-pointer transition ${
+                    isSemConserto ? 'bg-rose-800 text-white border-rose-800' : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800'
+                  }`}
+                >
+                  <span>🚫 SEM CONSERTO</span>
+                  <span>{isSemConserto ? '✓ Marcado' : '+ Marcar'}</span>
                 </button>
               </div>
             ) : (
