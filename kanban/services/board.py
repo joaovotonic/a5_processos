@@ -191,18 +191,26 @@ def _estimate_repair_time(card: dict) -> tuple[int, str]:
     if re.search(r"teclado|membrana|tecla", txt):
         total += 40
         tags.append("Teclado")
-    if re.search(r"\bpci\b|placa|\bcpu\b", txt):
+    if re.search(r"\bpci\b|placa|\bcpu\b|fonte|n[aã]o\s+liga", txt):
         total += 40
-        tags.append("PCI")
-    if re.search(r"cabe[cç]ote|cabe[cç]a\s*t[eé]rmica|limpeza(\s+do\s+cabe[cç]ote)?", txt):
+        tags.append("PCI/Fonte")
+    if re.search(r"cabe[cç]ote|cabe[cç]a\s*t[eé]rmica|limpeza(\s+do\s+cabe[cç]ote)?|impress[aã]o|etiqueta|risca", txt):
         total += 15
         tags.append("Cabeçote")
-    if re.search(r"calibra[cç][aã]o|calibrar|aferi[cç][aã]o", txt):
+    if re.search(r"calibra[cç][aã]o|calibrar|aferi[cç][aã]o|peso|oscil|fora\s+de\s+zero", txt):
         total += 30
         tags.append("Calibração")
 
     if "Revisão geral" in tags and total < 300:
         total = 300
+
+    # Fallback para garantir barra de tempo nas bancadas ativas mesmo com descrição genérica
+    if total == 0:
+        phase = str(card.get("pipeline_phase") or "").upper()
+        if phase == "EM_ORCAMENTO":
+            return 30, "Orçamento"
+        if phase == "EM_MANUTENCAO":
+            return 40, "Reparo"
 
     return total, " + ".join(tags)
 
