@@ -179,36 +179,79 @@ def _extract_os_items_services_text(card: dict) -> str:
     return " ".join(chunks).lower().strip()
 
 
+_TOLEDO_PARTS_CATS: dict | None = None
+
+
+def _load_toledo_parts_categories() -> dict:
+    """Carrega o índice compacto gerado a partir do catálogo oficial 'Matriz Peças - Julho 2026.pdf'."""
+    global _TOLEDO_PARTS_CATS
+    if _TOLEDO_PARTS_CATS is not None:
+        return _TOLEDO_PARTS_CATS
+    import os
+    cat_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "toledo_pecas_categorias.json")
+    try:
+        with open(cat_path, "r", encoding="utf-8") as f:
+            _TOLEDO_PARTS_CATS = json.load(f)
+    except Exception:
+        _TOLEDO_PARTS_CATS = {}
+    return _TOLEDO_PARTS_CATS
+
+
+def _norm_ascii(s: str) -> str:
+    import re
+    import unicodedata
+    out = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"\s+", " ", out).strip().lower()
+
+
 def _estimate_repair_time(card: dict) -> tuple[int, str]:
-    """Estima o tempo de reparo (min) SOMENTE com base nas peças/serviços em ITENS e SERVIÇOS da O.S."""
+    """Estima o tempo de reparo (min) usando ITENS e SERVIÇOS da O.S. + catálogo Toledo Julho/2026."""
     import re
     txt = _extract_os_items_services_text(card)
     if not txt:
         return 0, ""
 
+    ntxt = _norm_ascii(txt)
     total = 0
     tags = []
 
-    if re.search(r"revis[aã]o\s*geral|manuten[cç][aã]o\s*geral", txt):
+    if re.search(r"revisao\s*geral|manutencao\s*geral", ntxt):
         total += 300
         tags.append("Revisão geral")
-    if re.search(r"c[eé]lula(\s+de\s+carga)?|\biwm\b", txt):
+    if re.search(r"celula(\s+de\s+carga)?|\biwm\b", ntxt):
         total += 60
         tags.append("Célula")
-    if re.search(r"teclado|membrana", txt):
+    if re.search(r"teclado|membrana", ntxt):
         total += 40
         tags.append("Teclado")
     # Remove menções a "cabo interl pci" / "cabo flat pci" antes de checar troca de PCI
-    txt_no_cable = re.sub(r"cabo\s+(?:interl\.?|flat)\s*pci", "cabo", txt)
-    if re.search(r"\bpci\b|placa\s+principal|placa\s+fonte", txt_no_cable):
+    ntxt_no_cable = re.sub(r"cabo\s+(?:interl\.?|flat)\s*pci", "cabo", ntxt)
+    if re.search(r"\bpci\b|placa\s+principal|placa\s+fonte", ntxt_no_cable):
         total += 40
         tags.append("PCI")
-    # Remove "apoio do cabeçote" (rolete de borracha) antes de checar troca/limpeza do cabeçote térmico
-    txt_no_roller = re.sub(r"apoio\s+do\s+cabe[cç]ote|rolo\s+de\s+borracha", "", txt)
-    if re.search(r"cabe[cç]ote|cabe[cç]a\s*t[eé]rmica|limpeza", txt_no_roller):
+
+    # Mecanismo de impressão (40 min): apoio de borracha/cabeçote, trava do rebobinador, rolete, etc. + catálogo Toledo
+    is_mec_imp = bool(re.search(
+        r"apoio\s+do\s+cabecote|rolo\s+de\s+borracha|rebobinador|desbobinador|rolete|tracionador|guia\s+etiqueta|bucha\s+p/\s*eixo\s+apoio|alavanca\s+(?:do\s+)?cabecote|mola\s+(?:do\s+)?(?:cabecote|rebob)|sensor\s+(?:de\s+)?(?:etiqueta|gap|papel)",
+        ntxt,
+    ))
+    if not is_mec_imp:
+        cats = _load_toledo_parts_categories()
+        for part_desc in cats.get("mecanismo_impressao", []):
+            if len(part_desc) >= 12 and not part_desc.startswith(("cabo ", "base ", "apoio do prato", "(")) and part_desc in ntxt:
+                is_mec_imp = True
+                break
+    if is_mec_imp:
+        total += 40
+        tags.append("Mec. Impressão")
+
+    # Cabeçote térmico / limpeza (15 min): ignora apoio do cabeçote / rolo de borracha
+    ntxt_no_roller = re.sub(r"apoio\s+do\s+cabecote|rolo\s+de\s+borracha|bucha\s+p/\s*eixo\s+apoio", "", ntxt)
+    if re.search(r"cabecote\s+termico|cabecote\s+impressor|cabeca\s+termica|\blimpeza\b", ntxt_no_roller):
         total += 15
         tags.append("Cabeçote")
-    if re.search(r"calibra[cç][aã]o|calibrar|aferi[cç][aã]o", txt):
+
+    if re.search(r"calibracao|calibrar|afericao", ntxt):
         total += 30
         tags.append("Calibração")
 
