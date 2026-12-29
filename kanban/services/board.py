@@ -203,7 +203,9 @@ def _estimate_repair_time(card: dict) -> tuple[int, str]:
     if re.search(r"\bpci\b|placa\s+principal|placa\s+fonte", txt_no_cable):
         total += 40
         tags.append("PCI")
-    if re.search(r"cabe[cç]ote|cabe[cç]a\s*t[eé]rmica|limpeza", txt):
+    # Remove "apoio do cabeçote" (rolete de borracha) antes de checar troca/limpeza do cabeçote térmico
+    txt_no_roller = re.sub(r"apoio\s+do\s+cabe[cç]ote|rolo\s+de\s+borracha", "", txt)
+    if re.search(r"cabe[cç]ote|cabe[cç]a\s*t[eé]rmica|limpeza", txt_no_roller):
         total += 15
         tags.append("Cabeçote")
     if re.search(r"calibra[cç][aã]o|calibrar|aferi[cç][aã]o", txt):
