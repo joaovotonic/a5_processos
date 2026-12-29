@@ -154,7 +154,57 @@ def enrich_card(row_dict):
     card["is_urgent"] = any(u in label_names for u in ("URGENTE", "URGÊNCIA", "URGENCIA"))
     card["is_warranty"] = "EM GARANTIA" in label_names
 
+    est_min, est_lbl = _estimate_repair_time(card)
+    card["estimated_minutes"] = est_min
+    card["estimated_label"] = est_lbl
+
     return card
+
+
+def _estimate_repair_time(card: dict) -> tuple[int, str]:
+    """Estima o tempo médio de reparo (em minutos) com base na tabela oficial da A5 Tecnologia."""
+    import re
+    parts = [
+        str(card.get("reported_defect") or ""),
+        str(card.get("admin_notes") or ""),
+        str(card.get("tech_notes") or ""),
+    ]
+    qd = card.get("quote_data")
+    if isinstance(qd, dict):
+        for k in ("defect", "solution", "notes", "parts", "observations"):
+            val = qd.get(k)
+            if val:
+                parts.append(json.dumps(val, ensure_ascii=False) if isinstance(val, (list, dict)) else str(val))
+    txt = " ".join(parts).lower()
+    if not txt.strip():
+        return 0, ""
+
+    total = 0
+    tags = []
+
+    if re.search(r"revis[aã]o\s*geral|manuten[cç][aã]o\s*geral", txt):
+        total += 300
+        tags.append("Revisão geral")
+    if re.search(r"c[eé]lula(\s+de\s+carga)?|\biwm\b", txt):
+        total += 60
+        tags.append("Célula")
+    if re.search(r"teclado|membrana|tecla", txt):
+        total += 40
+        tags.append("Teclado")
+    if re.search(r"\bpci\b|placa|\bcpu\b", txt):
+        total += 40
+        tags.append("PCI")
+    if re.search(r"cabe[cç]ote|cabe[cç]a\s*t[eé]rmica|limpeza(\s+do\s+cabe[cç]ote)?", txt):
+        total += 15
+        tags.append("Cabeçote")
+    if re.search(r"calibra[cç][aã]o|calibrar|aferi[cç][aã]o", txt):
+        total += 30
+        tags.append("Calibração")
+
+    if "Revisão geral" in tags and total < 300:
+        total = 300
+
+    return total, " + ".join(tags)
 
 
 _SECRET_SETTING_FRAGMENTS = ("pass", "secret", "token", "key")
@@ -189,6 +239,9 @@ _TV_PUBLIC_CARD_FIELDS = (
     "hours_in_stage",
     "timer_end_at",
     "timer_label",
+    "admin_notes",
+    "estimated_minutes",
+    "estimated_label",
     "created_at",
     "moved_at",
     "finished_at",

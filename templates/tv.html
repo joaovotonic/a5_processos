@@ -7,53 +7,53 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>tailwind.config = { darkMode: 'class' };</script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
     <style>
         :root {
-            --tv-bg: #EFF7FF;
-            --tv-bg-gradient: linear-gradient(180deg, #F4FAFF 0%, #E8F3FF 100%);
-            --tv-surface: rgba(255, 255, 255, 0.96);
+            --tv-bg: #F1F5F9;
+            --tv-bg-gradient: linear-gradient(180deg, #F8FAFC 0%, #E2E8F0 100%);
+            --tv-surface: #FFFFFF;
             --tv-card: #FFFFFF;
-            --tv-subtle: rgba(224, 242, 254, 0.85);
-            --tv-subtle-strong: #E0F2FE;
-            --tv-border: rgba(56, 189, 248, 0.34);
-            --tv-border-strong: rgba(14, 165, 233, 0.56);
+            --tv-subtle: #F1F5F9;
+            --tv-subtle-strong: #E2E8F0;
+            --tv-border: #CBD5E1;
+            --tv-border-strong: #94A3B8;
             --tv-text: #0F172A;
             --tv-muted: #475569;
-            --tv-sky: #38BDF8;
-            --tv-sky-strong: #0EA5E9;
-            --tv-sky-text: #0284C7;
-            --tv-shadow: 0 6px 16px -8px rgba(14, 165, 233, 0.16);
-            --tv-card-shadow: 0 2px 8px -3px rgba(14, 165, 233, 0.12);
+            --tv-sky: #0284C7;
+            --tv-sky-strong: #0369A1;
+            --tv-sky-text: #0369A1;
+            --tv-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.12);
+            --tv-card-shadow: 0 2px 6px -3px rgba(15, 23, 42, 0.10);
         }
 
         html.dark {
-            --tv-bg: #070E1A;
-            --tv-bg-gradient: linear-gradient(180deg, #070E1A 0%, #0B1528 100%);
-            --tv-surface: #0D182A;
-            --tv-card: #122139;
-            --tv-subtle: #10243F;
-            --tv-subtle-strong: #163254;
-            --tv-border: rgba(56, 189, 248, 0.28);
-            --tv-border-strong: rgba(125, 211, 252, 0.56);
-            --tv-text: #F0F9FF;
-            --tv-muted: #94A3B8;
+            --tv-bg: #0B0D10;
+            --tv-bg-gradient: linear-gradient(180deg, #0B0D10 0%, #0E1116 100%);
+            --tv-surface: #13161B;
+            --tv-card: #191D24;
+            --tv-subtle: #1F242D;
+            --tv-subtle-strong: #262C36;
+            --tv-border: #232933;
+            --tv-border-strong: #343C4A;
+            --tv-text: #F4F6F9;
+            --tv-muted: #8E97A8;
             --tv-sky: #38BDF8;
             --tv-sky-strong: #0EA5E9;
             --tv-sky-text: #7DD3FC;
-            --tv-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.55);
-            --tv-card-shadow: 0 3px 10px -4px rgba(2, 6, 23, 0.5);
+            --tv-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.65);
+            --tv-card-shadow: 0 3px 10px -4px rgba(0, 0, 0, 0.55);
         }
 
         body {
             background-color: var(--tv-bg);
             background-image: var(--tv-bg-gradient);
             color: var(--tv-text);
-            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            font-family: 'Chakra Petch', system-ui, -apple-system, sans-serif;
             overflow: hidden;
             user-select: none;
             transition: background-color 0.25s ease, color 0.2s ease;
@@ -150,47 +150,53 @@
             );
         }
 
-        /* Cores de prioridade e tempo nos cards do Painel TV:
+        /* Cores de prioridade e tempo nos cards do Painel TV (Estilo Industrial Grafite — barra lateral 6px):
            - Urgente: Vermelho
            - Garantia: Roxo
-           - Mais de 1 dia e meio (>= 36h): Amarelo Forte */
+           - Mais de 1 dia e meio (>= 36h): Âmbar */
         .tv-card-urgent,
         .urgent-glow {
-            background: #FEE2E2 !important;
-            border: 2px solid #EF4444 !important;
-            box-shadow: 0 3px 10px -3px rgba(239, 68, 68, 0.24) !important;
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.14) 0%, #FFFFFF 45%) !important;
+            border: 1px solid rgba(239, 68, 68, 0.45) !important;
+            border-left: 6px solid #EF4444 !important;
+            box-shadow: 0 3px 10px -4px rgba(239, 68, 68, 0.22) !important;
         }
         html.dark .tv-card-urgent,
         html.dark .urgent-glow {
-            background: #3F1018 !important;
-            border: 2px solid #EF4444 !important;
-            box-shadow: 0 3px 10px -3px rgba(239, 68, 68, 0.28) !important;
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.16) 0%, #191D24 55%) !important;
+            border: 1px solid rgba(239, 68, 68, 0.40) !important;
+            border-left: 6px solid #EF4444 !important;
+            box-shadow: 0 3px 12px -4px rgba(239, 68, 68, 0.28) !important;
         }
 
         .tv-card-warranty {
-            background: #F3E8FF !important;
-            border: 2px solid #A855F7 !important;
-            box-shadow: 0 3px 10px -3px rgba(168, 85, 247, 0.22) !important;
+            background: linear-gradient(90deg, rgba(139, 92, 246, 0.14) 0%, #FFFFFF 45%) !important;
+            border: 1px solid rgba(139, 92, 246, 0.45) !important;
+            border-left: 6px solid #8B5CF6 !important;
+            box-shadow: 0 3px 10px -4px rgba(139, 92, 246, 0.20) !important;
         }
         html.dark .tv-card-warranty {
-            background: #2C124A !important;
-            border: 2px solid #A855F7 !important;
-            box-shadow: 0 3px 10px -3px rgba(168, 85, 247, 0.26) !important;
+            background: linear-gradient(90deg, rgba(139, 92, 246, 0.18) 0%, #191D24 55%) !important;
+            border: 1px solid rgba(139, 92, 246, 0.40) !important;
+            border-left: 6px solid #8B5CF6 !important;
+            box-shadow: 0 3px 12px -4px rgba(139, 92, 246, 0.26) !important;
         }
 
         .tv-card-yellow-strong {
-            background: #FEF08A !important;
-            border: 2px solid #EAB308 !important;
-            box-shadow: 0 3px 10px -3px rgba(234, 179, 8, 0.24) !important;
+            background: linear-gradient(90deg, rgba(245, 158, 11, 0.16) 0%, #FFFFFF 45%) !important;
+            border: 1px solid rgba(245, 158, 11, 0.50) !important;
+            border-left: 6px solid #F59E0B !important;
+            box-shadow: 0 3px 10px -4px rgba(245, 158, 11, 0.22) !important;
         }
         html.dark .tv-card-yellow-strong {
-            background: #422A08 !important;
-            border: 2px solid #FACC15 !important;
-            box-shadow: 0 3px 10px -3px rgba(250, 204, 21, 0.26) !important;
+            background: linear-gradient(90deg, rgba(245, 158, 11, 0.16) 0%, #191D24 55%) !important;
+            border: 1px solid rgba(245, 158, 11, 0.42) !important;
+            border-left: 6px solid #F59E0B !important;
+            box-shadow: 0 3px 12px -4px rgba(245, 158, 11, 0.26) !important;
         }
 
         .sla-alert:not(.tv-card-urgent):not(.tv-card-warranty):not(.tv-card-yellow-strong) {
-            border-left: 4px solid #38BDF8 !important;
+            border-left: 6px solid #38BDF8 !important;
         }
 
         @keyframes tvRotateProgress {
@@ -332,10 +338,6 @@
                 <span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-extrabold bg-sky-400/15 text-sky-600 dark:text-sky-300 border border-sky-400/35 px-2.5 py-1 rounded-full shrink-0">
                     <i data-lucide="shield-check" class="w-3 h-3"></i>
                     TOLEDO PRIX
-                </span>
-                <span id="tvLiveBadge" class="inline-flex items-center gap-1.5 text-[10px] font-mono font-extrabold bg-sky-400/12 text-sky-600 dark:text-sky-300 border border-sky-400/35 px-2.5 py-1 rounded-full shrink-0">
-                    <span id="tvLiveDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                    <span>AO VIVO</span>
                 </span>
                 <div id="activeTimersBar" class="flex flex-wrap items-center gap-2 min-w-0"></div>
             </div>
@@ -1408,6 +1410,8 @@
                 getTvCardToneClass(c, variant || "queue"),
                 c.timer_end_at,
                 c.timer_label,
+                c.estimated_minutes || 0,
+                c.estimated_label || "",
                 c.admin_notes || "",
                 variant || "queue",
                 (c.labels || []).map(l => `${l.name}:${l.color}`)
@@ -1415,7 +1419,44 @@
         }
 
         function buildTimerBlockHTML(c, compact = false) {
-            if (!c.timer_end_at) return "";
+            if (!c.timer_end_at) {
+                const estMin = Number(c.estimated_minutes || 0);
+                const estLbl = String(c.estimated_label || "").trim();
+                if (!estMin || compact) return "";
+                const estLabelShort = estMin >= 60
+                    ? `${Math.floor(estMin / 60)}h${estMin % 60 ? ` ${estMin % 60}m` : ""}`
+                    : `${estMin} min`;
+                const isActiveBench = c.pipeline_phase === "EM_MANUTENCAO" || c.pipeline_phase === "EM_ORCAMENTO";
+                if (!isActiveBench) {
+                    return `<div class="mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                                <span>⏱ Est.: ${estLabelShort}${estLbl ? ` (${esc(estLbl)})` : ""}</span>
+                            </div>`;
+                }
+                const startMs = new Date(c.moved_at || c.created_at || Date.now()).getTime();
+                const elapsedMin = Math.max(0, Math.floor((Date.now() - startMs) / 60000));
+                const pct = Math.min(100, Math.round((elapsedMin / estMin) * 100));
+                const isOver = elapsedMin > estMin;
+                const barClass = isOver
+                    ? "bg-gradient-to-r from-red-600 to-rose-400"
+                    : (c.pipeline_phase === "EM_ORCAMENTO"
+                        ? "bg-gradient-to-r from-sky-500 to-cyan-300"
+                        : "bg-gradient-to-r from-emerald-600 to-emerald-400");
+                const txtColor = isOver
+                    ? "text-rose-600 dark:text-rose-300"
+                    : (c.pipeline_phase === "EM_ORCAMENTO" ? "text-sky-700 dark:text-sky-200" : "text-emerald-700 dark:text-emerald-300");
+                const statusRight = isOver ? `+${elapsedMin - estMin} min acima` : `${pct}%`;
+                return `
+                    <div class="mt-2 pt-1.5 border-t border-slate-300/60 dark:border-zinc-700/70">
+                        <div class="flex items-center justify-between gap-2 text-[11px] font-mono font-bold mb-1 ${txtColor}">
+                            <span>⏱ ${elapsedMin} min / ${estLabelShort}${estLbl ? ` · ${esc(estLbl)}` : ""}</span>
+                            <span>${statusRight}</span>
+                        </div>
+                        <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-[#0B0D10] border border-slate-300 dark:border-[#2A313D] overflow-hidden">
+                            <div class="h-full rounded-full transition-all duration-500 ${barClass}" style="width:${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }
             const endMs = new Date(c.timer_end_at).getTime();
             const diffSec = Math.max(0, Math.floor((endMs - Date.now()) / 1000));
             if (!timerInitialMaxSec[c.os_number] || diffSec > timerInitialMaxSec[c.os_number]) {
