@@ -237,22 +237,22 @@
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 9999px; }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(14, 165, 233, 0.6); }
 
-        /* Dropdown YouTube Studio Bento - Sai de cima p/ baixo direto do botão ao lado da logo A5 */
+        /* Media Dock YouTube estilo Spotify - Industrial Grafite, mesma largura exata da barra inferior */
         #ytFloatingWidget {
             background: var(--tv-surface);
             border: 1.5px solid var(--tv-border-strong);
             color: var(--tv-text);
-            box-shadow: 0 14px 32px -10px rgba(2, 6, 23, 0.55);
-            transform-origin: var(--yt-origin-x, 50%) 0%;
+            box-shadow: 0 -10px 32px -10px rgba(0, 0, 0, 0.72);
+            transform-origin: center bottom;
         }
         #ytFloatingWidget .yt-header-bar {
-            background: linear-gradient(135deg, rgba(56, 189, 248, 0.20) 0%, rgba(14, 165, 233, 0.08) 100%);
+            background: transparent;
             border-bottom: 1px solid var(--tv-border);
         }
         #ytFloatingWidget .yt-ducking-bar {
             background: var(--tv-subtle);
             border-bottom: 1px solid var(--tv-border);
-            color: var(--tv-sky-text);
+            color: #F59E0B;
         }
         #ytFloatingWidget #ytNowPlayingBox,
         #ytFloatingWidget #ytSearchResultsWrap,
@@ -270,16 +270,15 @@
         }
         #ytFloatingWidget .yt-preset-btn:hover,
         #ytFloatingWidget .yt-search-item:hover {
-            border-color: var(--tv-sky-strong);
+            border-color: #F59E0B;
             background: var(--tv-subtle-strong);
-            transform: translateY(-1px);
         }
         #ytFloatingWidget .yt-muted {
             color: var(--tv-muted);
         }
         #ytToggleBtn.yt-btn-open {
-            border-color: #38BDF8;
-            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.32), 0 10px 26px -6px rgba(14, 165, 233, 0.45);
+            border-color: #F59E0B;
+            box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.28);
         }
         #ytIframeHost iframe {
             width: 100% !important;
@@ -453,201 +452,140 @@
         </div>
     </div>
 
-    <!-- DROPDOWN STUDIO DO YOUTUBE DA OFICINA (SAI DE CIMA P/ BAIXO DIRETO DO BOTÃO À ESQUERDA DA LOGO A5) -->
-    <div id="ytFloatingWidget" class="fixed top-[72px] left-[320px] z-40 hidden flex-col w-[430px] max-w-[94vw] max-h-[86vh] rounded-[26px] overflow-visible">
-        <!-- Setinha de conexão direta com o botão acima -->
-        <div id="ytDropdownCaret" class="w-4 h-4 rotate-45 bg-[#0D182A] border-l-[1.5px] border-t-[1.5px] border-sky-400/70 absolute -top-2 left-1/2 -translate-x-1/2 z-20 pointer-events-none"></div>
+    <!-- MEDIA DOCK DO YOUTUBE (OPÇÃO 2 • ESTILO SPOTIFY • MESMA LARGURA DA BARRA INFERIOR) -->
+    <div id="ytFloatingWidget" class="fixed bottom-4 left-4 z-40 hidden flex-col max-w-[96vw] max-h-[75vh] rounded-2xl overflow-hidden">
+        <div id="ytDropdownCaret" class="hidden"></div>
 
-        <!-- Container interno arredondado -->
-        <div class="flex flex-col w-full h-full rounded-[25px] overflow-hidden">
-            <!-- Faixa luminosa superior -->
-            <div class="h-1 w-full bg-gradient-to-r from-sky-400 via-cyan-300 to-emerald-400 shrink-0"></div>
+        <!-- Faixa superior fina âmbar/vermelho -->
+        <div class="h-0.5 w-full bg-gradient-to-r from-rose-500 via-amber-400 to-rose-500 shrink-0"></div>
 
-            <!-- Cabeçalho Studio -->
-            <div class="yt-header-bar px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+        <!-- Cabeçalho compacto -->
+        <div class="yt-header-bar px-3.5 py-2 flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="w-6 h-6 rounded-lg bg-gradient-to-br from-rose-600 to-amber-500 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="music-2" class="w-3.5 h-3.5"></i>
+                </div>
+                <span class="font-bold text-xs uppercase tracking-wider truncate">Som da Oficina</span>
+                <span id="ytStatusBadge" class="text-[9.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 dark:text-amber-300 border border-amber-500/35">Pronto</span>
+            </div>
+            <div class="flex items-center gap-2 flex-1 max-w-md">
+                <div class="relative flex-1 min-w-0">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input type="text" id="ytSearchInput"
+                           placeholder="Buscar música ou colar link..."
+                           onkeydown="if(event.key==='Enter'){event.preventDefault();searchYouTubeMusic();}"
+                           class="yt-input w-full rounded-full pl-8 pr-3 py-1 text-[11px] font-medium focus:outline-none focus:border-amber-400 transition">
+                </div>
+                <button type="button" id="ytSearchBtn" onclick="searchYouTubeMusic()"
+                        class="px-3 py-1 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] shrink-0 cursor-pointer transition">
+                    Buscar
+                </button>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="toggleYtAccountPanel()" id="ytAccountHeaderBtn"
+                        class="text-[10px] font-bold px-2 py-1 rounded-lg border border-slate-300 dark:border-zinc-700 yt-muted hover:text-amber-400 hover:border-amber-400/50 transition flex items-center gap-1 cursor-pointer"
+                        title="Configurar Conta YouTube Premium">
+                    <i data-lucide="crown" class="w-3 h-3"></i>
+                    <span class="hidden sm:inline">Conta</span>
+                </button>
+                <button onclick="minimizeYtWidget()" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-zinc-700 yt-muted hover:text-amber-400 hover:border-amber-400/50 transition flex items-center gap-1 cursor-pointer" title="Minimizar (Tecla Y)">
+                    <kbd class="text-[9.5px] font-mono font-bold">Y</kbd>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Painel opcional de conta -->
+        <div id="ytAccountPanel" class="hidden m-3 mb-0 rounded-xl p-2.5 space-y-2 text-xs shrink-0">
+            <div class="flex items-center justify-between">
+                <span class="font-bold text-amber-400 uppercase flex items-center gap-1.5 text-[11px]">
+                    <i data-lucide="crown" class="w-3.5 h-3.5"></i>
+                    <span>Integração YouTube</span>
+                </span>
+                <span id="ytAccountActiveBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">✓ Stream Direto</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" onclick="openYouTubeLoginPopup()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-1 px-2.5 rounded-lg text-[10.5px] flex items-center justify-center gap-1 cursor-pointer">
+                    <i data-lucide="key-round" class="w-3 h-3"></i> Login
+                </button>
+                <button type="button" onclick="syncYouTubeBrowserAccount('firefox')" class="yt-soft-btn hover:border-amber-400 font-bold py-1 px-2 rounded-lg text-[10.5px] cursor-pointer transition">🦊 Firefox</button>
+                <button type="button" onclick="syncYouTubeBrowserAccount('chrome')" class="yt-soft-btn hover:border-amber-400 font-bold py-1 px-2 rounded-lg text-[10.5px] cursor-pointer transition">🌐 Chrome</button>
+            </div>
+            <div id="ytAccountStatusMsg" class="text-[10px] text-emerald-400 font-bold text-center hidden"></div>
+        </div>
+
+        <!-- Resultados da busca (expansível) -->
+        <div id="ytSearchResultsWrap" class="hidden mx-3 mt-2.5 space-y-1 max-h-40 overflow-y-auto custom-scrollbar pr-1 rounded-xl p-2">
+            <div class="flex items-center justify-between px-1 pb-1 border-b border-zinc-700/50">
+                <span class="text-[9.5px] font-bold uppercase text-amber-400">Resultados (clique p/ tocar)</span>
+                <button type="button" onclick="closeYtSearchResults()" class="yt-muted text-[9.5px] hover:text-amber-400 font-bold cursor-pointer">✕ Fechar</button>
+            </div>
+            <div id="ytSearchResultsList" class="space-y-1"></div>
+        </div>
+
+        <!-- Linha principal horizontal estilo Spotify / Media Dock -->
+        <div class="p-3 grid grid-cols-1 md:grid-cols-[190px_minmax(0,1fr)_auto] items-center gap-3.5">
+            <!-- Esquerda: Mini vídeo / capa 16:9 -->
+            <div id="ytPlayerContainerWrap" class="shrink-0">
+                <div id="ytVideoBox" class="w-full aspect-video rounded-xl overflow-hidden bg-black border border-slate-300 dark:border-zinc-700 relative">
+                    <video id="ytNativeVideo" class="w-full h-full object-contain bg-black" playsinline preload="auto"></video>
+                    <div id="ytIframeHost" class="hidden w-full h-full bg-black"></div>
+                    <div id="ytLoadingOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-2 bg-[#0B0D10]/95 text-white z-10">
+                        <div class="w-6 h-6 border-2 border-amber-400 border-t-transparent rounded-full animate-spin mb-1"></div>
+                        <span id="ytLoadingTitle" class="text-[10px] font-bold text-amber-300 line-clamp-1 px-1">Carregando...</span>
+                    </div>
+                    <div id="ytPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-2 bg-gradient-to-br from-[#13161B] to-[#0B0D10] text-zinc-300">
+                        <i data-lucide="disc-3" class="w-7 h-7 text-amber-400/80 mb-1"></i>
+                        <span class="text-[10px] font-bold uppercase tracking-wider">Pronto</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Centro: Tocando agora + Chips de estilo rápido -->
+            <div id="ytNowPlayingBox" class="p-2.5 rounded-xl space-y-2 min-w-0">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 via-sky-500 to-blue-600 text-white flex items-center justify-center shadow-md shadow-sky-500/35 shrink-0">
-                        <i data-lucide="music-2" class="w-4 h-4"></i>
+                    <div id="ytEqBars" class="flex items-end gap-0.5 h-4 shrink-0 px-0.5">
+                        <span class="eq-bar eq-bar-paused w-1 h-2 rounded-full bg-amber-400" style="animation-delay:0ms"></span>
+                        <span class="eq-bar eq-bar-paused w-1 h-4 rounded-full bg-rose-400" style="animation-delay:160ms"></span>
+                        <span class="eq-bar eq-bar-paused w-1 h-3 rounded-full bg-amber-500" style="animation-delay:320ms"></span>
+                        <span class="eq-bar eq-bar-paused w-1 h-3.5 rounded-full bg-emerald-400" style="animation-delay:240ms"></span>
                     </div>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-1.5">
-                            <span class="font-black text-xs uppercase tracking-wider truncate">Som da Oficina</span>
-                            <span id="ytStatusBadge" class="text-[9.5px] font-black px-2 py-0.5 rounded-full bg-sky-400/15 text-sky-700 dark:text-sky-200 border border-sky-400/35">Pronto</span>
-                        </div>
-                        <span class="yt-muted text-[10px] font-semibold flex items-center gap-1 leading-none mt-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                            <span>Stream Direto • Silencia nos Alertas</span>
-                        </span>
-                    </div>
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" onclick="toggleYtAccountPanel()" id="ytAccountHeaderBtn"
-                            class="text-[10px] font-extrabold px-2.5 py-1 rounded-xl bg-sky-400/15 border border-sky-400/35 text-sky-600 dark:text-sky-300 hover:bg-sky-400/25 transition flex items-center gap-1 cursor-pointer"
-                            title="Configurar Conta YouTube Premium">
-                        <i data-lucide="crown" class="w-3 h-3"></i>
-                        <span>Conta</span>
-                    </button>
-                    <button onclick="minimizeYtWidget()" class="px-2 py-1 rounded-xl bg-sky-400/10 hover:bg-sky-400/20 border border-sky-400/30 yt-muted hover:text-sky-400 transition flex items-center gap-1 cursor-pointer" title="Minimizar para o botão (Tecla Y)">
-                        <kbd class="text-[9.5px] font-mono font-black text-sky-500 dark:text-sky-300">Y</kbd>
-                        <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Painel opcional de conta -->
-            <div id="ytAccountPanel" class="hidden m-3 mb-0 rounded-2xl p-3 space-y-2 text-xs shrink-0">
-                <div class="flex items-center justify-between">
-                    <span class="font-extrabold text-sky-600 dark:text-sky-300 uppercase flex items-center gap-1.5 text-[11px]">
-                        <i data-lucide="crown" class="w-3.5 h-3.5"></i>
-                        <span>Integração YouTube</span>
-                    </span>
-                    <span id="ytAccountActiveBadge" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30">✓ Stream Direto</span>
-                </div>
-                <p class="yt-muted text-[10.5px] leading-relaxed">
-                    O player reproduz direto da fonte sem anúncios. Vincule uma conta se quiser playlists privadas:
-                </p>
-                <div class="grid grid-cols-2 gap-1.5">
-                    <button type="button" onclick="openYouTubeLoginPopup()" class="col-span-2 sky-grad-btn font-extrabold py-1.5 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1.5 cursor-pointer">
-                        <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
-                        <span>1. Abrir Login do YouTube</span>
-                    </button>
-                    <button type="button" onclick="syncYouTubeBrowserAccount('firefox')" class="yt-soft-btn hover:border-sky-400 font-bold py-1.5 px-2 rounded-xl text-[10.5px] cursor-pointer transition">🦊 Firefox</button>
-                    <button type="button" onclick="syncYouTubeBrowserAccount('chrome')" class="yt-soft-btn hover:border-sky-400 font-bold py-1.5 px-2 rounded-xl text-[10.5px] cursor-pointer transition">🌐 Chrome / Edge</button>
-                </div>
-                <div id="ytAccountStatusMsg" class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold text-center hidden"></div>
-            </div>
-
-            <!-- Corpo do Studio Player -->
-            <div class="yt-body-scroll p-3.5 space-y-3 overflow-y-auto custom-scrollbar">
-                <!-- Pesquisar no topo para acesso rápido -->
-                <div class="yt-stagger">
-                    <div class="flex gap-1.5">
-                        <div class="relative flex-1 min-w-0">
-                            <i data-lucide="search" class="w-3.5 h-3.5 text-sky-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                            <input type="text" id="ytSearchInput"
-                                   placeholder="Buscar música, artista ou colar link do YouTube..."
-                                   onkeydown="if(event.key==='Enter'){event.preventDefault();searchYouTubeMusic();}"
-                                   class="yt-input w-full rounded-xl pl-9 pr-3 py-2 text-xs font-semibold focus:outline-none focus:border-sky-400 transition">
-                        </div>
-                        <button type="button" id="ytSearchBtn" onclick="searchYouTubeMusic()"
-                                class="sky-grad-btn font-black px-4 py-2 rounded-xl text-xs shrink-0 cursor-pointer">
-                            Buscar
-                        </button>
-                    </div>
-
-                    <div id="ytSearchResultsWrap" class="hidden mt-2 space-y-1 max-h-44 overflow-y-auto custom-scrollbar pr-1 rounded-2xl p-2">
-                        <div class="flex items-center justify-between px-1 pb-1 border-b border-sky-400/20">
-                            <span class="text-[9.5px] font-black uppercase text-sky-600 dark:text-sky-300">Resultados (clique p/ tocar)</span>
-                            <button type="button" onclick="closeYtSearchResults()" class="yt-muted text-[9.5px] hover:text-sky-500 font-bold cursor-pointer">✕ Fechar</button>
-                        </div>
-                        <div id="ytSearchResultsList" class="space-y-1"></div>
+                    <div class="min-w-0 flex-1">
+                        <div id="ytNowPlayingTitle" class="text-sm font-bold truncate">🎤 Kamisa 10 (Ao Vivo)</div>
+                        <div id="ytNowPlayingChannel" class="yt-muted text-[10.5px] truncate font-medium">Escolha uma estação ou busque uma música</div>
                     </div>
                 </div>
 
-                <!-- Viewport Cinema 16:9 -->
-                <div id="ytPlayerContainerWrap" class="shrink-0 yt-stagger">
-                    <div id="ytVideoBox" class="w-full aspect-video rounded-2xl overflow-hidden bg-slate-950 border border-sky-400/35 relative shadow-lg shadow-sky-950/50">
-                        <video id="ytNativeVideo" class="w-full h-full object-contain bg-slate-950" playsinline preload="auto"></video>
-                        <div id="ytIframeHost" class="hidden w-full h-full bg-black"></div>
-                        <div id="ytLoadingOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-[#071122]/95 text-white z-10">
-                            <div class="w-9 h-9 border-3 border-sky-400 border-t-transparent rounded-full animate-spin mb-2"></div>
-                            <span id="ytLoadingTitle" class="text-xs font-extrabold text-sky-300 line-clamp-2 px-3">Carregando música...</span>
-                            <span class="text-[10px] text-sky-200/65 mt-1">Stream direto • Sem anúncios</span>
-                        </div>
-                        <div id="ytPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-gradient-to-br from-[#071326] via-[#0C2140] to-[#061020] text-sky-100">
-                            <div class="w-12 h-12 rounded-2xl bg-sky-400/15 border border-sky-400/40 flex items-center justify-center text-sky-300 mb-2 shadow-lg shadow-sky-500/20">
-                                <i data-lucide="disc-3" class="w-6 h-6"></i>
-                            </div>
-                            <span class="text-xs font-black uppercase tracking-wider text-sky-100">Som da Oficina Pronto</span>
-                            <span class="text-[10.5px] text-sky-300/75 mt-0.5">Toque em Tocar ou escolha uma estação abaixo</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Deck Integrado: Tocando Agora + Controles + Volume -->
-                <div id="ytNowPlayingBox" class="p-3 rounded-2xl space-y-2.5 shrink-0 yt-stagger">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                            <div id="ytEqBars" class="flex items-end gap-0.5 h-4 shrink-0 px-1">
-                                <span class="eq-bar eq-bar-paused w-1 h-2 rounded-full bg-sky-400" style="animation-delay:0ms"></span>
-                                <span class="eq-bar eq-bar-paused w-1 h-4 rounded-full bg-cyan-300" style="animation-delay:160ms"></span>
-                                <span class="eq-bar eq-bar-paused w-1 h-3 rounded-full bg-sky-500" style="animation-delay:320ms"></span>
-                                <span class="eq-bar eq-bar-paused w-1 h-3.5 rounded-full bg-emerald-400" style="animation-delay:240ms"></span>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <div id="ytNowPlayingTitle" class="text-xs font-black truncate">🎤 Kamisa 10 (Ao Vivo)</div>
-                                <div id="ytNowPlayingChannel" class="yt-muted text-[10px] truncate font-semibold mt-0.5">Toque em Tocar ou escolha uma estação</div>
-                            </div>
-                        </div>
-                        <button type="button" onclick="playNextYtTrack()" title="Próxima faixa"
-                                class="px-2.5 py-1.5 rounded-xl bg-sky-400/15 hover:bg-sky-400/28 border border-sky-400/35 text-sky-700 dark:text-sky-200 text-[10.5px] font-extrabold shrink-0 transition inline-flex items-center gap-1 cursor-pointer">
-                            <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>
-                            <span>Próx.</span>
-                        </button>
-                    </div>
-
-                    <div class="flex items-center gap-2 pt-1 border-t border-sky-400/15">
-                        <button id="ytPlayPauseBtn" onclick="toggleYtPlayPause()"
-                                class="sky-grad-btn font-black py-2 px-4 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer shrink-0 min-w-[118px]">
-                            <span>▶️ Tocar</span>
-                        </button>
-                        <div class="yt-soft-btn flex items-center gap-2 flex-1 px-3 py-1.5 rounded-xl">
-                            <i data-lucide="volume-2" class="w-3.5 h-3.5 text-sky-500 dark:text-sky-300 shrink-0"></i>
-                            <input type="range" id="ytVolumeSlider" min="0" max="100" value="80" oninput="changeYtVolume(this.value)"
-                                   class="w-full h-1.5 accent-sky-400 bg-sky-200 dark:bg-sky-950 rounded-lg cursor-pointer">
-                            <span id="ytVolVal" class="text-[10.5px] font-mono font-extrabold text-sky-600 dark:text-sky-300 w-8 text-right tabular-nums">80%</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Estações Rápidas da Oficina -->
-                <div class="space-y-1.5 yt-stagger">
-                    <div class="flex items-center justify-between px-0.5">
-                        <span class="text-[10px] font-black uppercase tracking-wider text-sky-600 dark:text-sky-300/90">Estações da Oficina</span>
-                        <span class="text-[9.5px] font-mono yt-muted">1 clique p/ iniciar</span>
-                    </div>
-                    <div class="grid grid-cols-2 gap-1.5">
-                        <button type="button" onclick="playYtPreset('kamisa10')" class="yt-preset-btn p-2 rounded-xl text-left transition flex items-center gap-2 cursor-pointer">
-                            <span class="w-7 h-7 rounded-lg bg-sky-400/15 border border-sky-400/30 text-sm flex items-center justify-center shrink-0">🎤</span>
-                            <div class="min-w-0">
-                                <div class="text-[11px] font-black truncate leading-tight">Kamisa 10</div>
-                                <div class="yt-muted text-[9px] font-semibold truncate">Pagode Ao Vivo</div>
-                            </div>
-                        </button>
-                        <button type="button" onclick="playYtPreset('rock')" class="yt-preset-btn p-2 rounded-xl text-left transition flex items-center gap-2 cursor-pointer">
-                            <span class="w-7 h-7 rounded-lg bg-sky-400/15 border border-sky-400/30 text-sm flex items-center justify-center shrink-0">🎸</span>
-                            <div class="min-w-0">
-                                <div class="text-[11px] font-black truncate leading-tight">Rock Clássico</div>
-                                <div class="yt-muted text-[9px] font-semibold truncate">Clássicos 70/80</div>
-                            </div>
-                        </button>
-                        <button type="button" onclick="playYtPreset('lofi')" class="yt-preset-btn p-2 rounded-xl text-left transition flex items-center gap-2 cursor-pointer">
-                            <span class="w-7 h-7 rounded-lg bg-sky-400/15 border border-sky-400/30 text-sm flex items-center justify-center shrink-0">☕</span>
-                            <div class="min-w-0">
-                                <div class="text-[11px] font-black truncate leading-tight">Lo-Fi Oficina</div>
-                                <div class="yt-muted text-[9px] font-semibold truncate">Foco & Bancada</div>
-                            </div>
-                        </button>
-                        <button type="button" onclick="playYtPreset('flashback')" class="yt-preset-btn p-2 rounded-xl text-left transition flex items-center gap-2 cursor-pointer">
-                            <span class="w-7 h-7 rounded-lg bg-sky-400/15 border border-sky-400/30 text-sm flex items-center justify-center shrink-0">📻</span>
-                            <div class="min-w-0">
-                                <div class="text-[11px] font-black truncate leading-tight">Flashback 80/90</div>
-                                <div class="yt-muted text-[9px] font-semibold truncate">Hits Antena</div>
-                            </div>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Rodapé enxuto -->
-                <div class="pt-2 flex items-center justify-between text-[10.5px] yt-muted border-t border-sky-400/20 yt-stagger">
-                    <label class="flex items-center gap-1.5 cursor-pointer font-semibold hover:text-sky-400 transition">
-                        <input type="checkbox" id="ytHideVideoChk" onchange="toggleYtVideoVisibility(this.checked)" class="accent-sky-500 rounded cursor-pointer">
-                        <span>Ocultar vídeo (apenas áudio)</span>
+                <!-- Chips rápidos de estilo -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" onclick="playYtPreset('kamisa10')" class="yt-preset-btn px-2.5 py-1 rounded-full text-[10.5px] font-bold transition cursor-pointer">🎤 Kamisa 10</button>
+                    <button type="button" onclick="playYtPreset('rock')" class="yt-preset-btn px-2.5 py-1 rounded-full text-[10.5px] font-bold transition cursor-pointer">🎸 Rock</button>
+                    <button type="button" onclick="playYtPreset('lofi')" class="yt-preset-btn px-2.5 py-1 rounded-full text-[10.5px] font-bold transition cursor-pointer">☕ Lo-Fi</button>
+                    <button type="button" onclick="playYtPreset('flashback')" class="yt-preset-btn px-2.5 py-1 rounded-full text-[10.5px] font-bold transition cursor-pointer">📻 Flashback</button>
+                    <label class="ml-auto flex items-center gap-1 cursor-pointer text-[10px] yt-muted hover:text-amber-400 transition">
+                        <input type="checkbox" id="ytHideVideoChk" onchange="toggleYtVideoVisibility(this.checked)" class="accent-amber-500 rounded cursor-pointer">
+                        <span>Só áudio</span>
                     </label>
-                    <button onclick="minimizeYtWidget()" class="text-sky-600 dark:text-sky-300 hover:underline text-[10.5px] font-extrabold cursor-pointer flex items-center gap-1">
-                        <span>Minimizar</span>
-                        <kbd class="px-1 py-0.5 rounded bg-sky-400/15 border border-sky-400/35 font-mono text-[9px]">Y</kbd>
+                </div>
+            </div>
+
+            <!-- Direita: Controles + Volume -->
+            <div class="flex flex-col items-end justify-center gap-2 shrink-0 min-w-[165px]">
+                <div class="flex items-center gap-2">
+                    <button id="ytPlayPauseBtn" onclick="toggleYtPlayPause()"
+                            class="px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition min-w-[104px]">
+                        <span>▶️ Tocar</span>
                     </button>
+                    <button type="button" onclick="playNextYtTrack()" title="Próxima faixa"
+                            class="w-9 h-9 rounded-full yt-soft-btn hover:border-amber-400 flex items-center justify-center cursor-pointer transition">
+                        <i data-lucide="skip-forward" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div class="yt-soft-btn flex items-center gap-2 w-full px-2.5 py-1 rounded-full">
+                    <i data-lucide="volume-2" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
+                    <input type="range" id="ytVolumeSlider" min="0" max="100" value="80" oninput="changeYtVolume(this.value)"
+                           class="w-full h-1.5 accent-amber-400 bg-zinc-700 rounded-lg cursor-pointer">
+                    <span id="ytVolVal" class="text-[10px] font-mono font-bold w-8 text-right tabular-nums">80%</span>
                 </div>
             </div>
         </div>
@@ -2889,17 +2827,15 @@
             if (!btn || !widget) return;
 
             const rect = btn.getBoundingClientRect();
-            const widgetW = Math.min(430, window.innerWidth * 0.94);
-            const btnCenterX = rect.left + rect.width / 2;
-            const left = Math.max(12, Math.min(window.innerWidth - widgetW - 12, Math.round(btnCenterX - widgetW / 2)));
-            const bottom = Math.max(12, Math.round(window.innerHeight - rect.top + 10));
-            const originX = Math.max(28, Math.min(widgetW - 28, Math.round(btnCenterX - left)));
+            const widgetW = Math.round(rect.width);
+            const left = Math.round(rect.left);
+            const bottom = Math.max(12, Math.round(window.innerHeight - rect.top + 8));
 
+            widget.style.width = `${widgetW}px`;
             widget.style.top = "auto";
             widget.style.bottom = `${bottom}px`;
             widget.style.left = `${left}px`;
-            widget.style.transformOrigin = `${originX}px bottom`;
-            widget.style.setProperty("--yt-origin-x", `${originX}px`);
+            widget.style.transformOrigin = "center bottom";
             if (caret) {
                 caret.style.display = "none";
             }
