@@ -216,31 +216,63 @@ def _estimate_repair_time(card: dict) -> tuple[int, str]:
     return total, " + ".join(tags)
 
 
+_PDF_ITEMS_CACHE: dict[int, str] = {}
+
+
 def _fetch_pdf_items_map(conn, os_numbers: list[str]) -> dict[str, str]:
-    """Lê a seção ITENS e SERVIÇOS dos PDFs indexados em pdf_library para as O.S. informadas."""
+    """Lê a seção ITENS e SERVIÇOS dos PDFs REAIS em disco (com cache por id), buscando por os_number ou filename."""
+    import os
+    import re
     clean = [str(o).strip() for o in os_numbers if str(o).strip()]
     if not clean:
         return {}
-    placeholders = ",".join("?" for _ in clean)
-    try:
-        rows = conn.execute(
-            f"SELECT os_number, search_text FROM pdf_library WHERE os_number IN ({placeholders}) ORDER BY id ASC",
-            clean,
-        ).fetchall()
-    except Exception:
-        return {}
     out: dict[str, str] = {}
-    for r in rows:
-        t = str(r["search_text"] or "").lower()
-        start = t.find("i t e n s")
-        if start < 0:
-            start = t.find("s e r v i c o s")
-        if start < 0:
+    for osn in clean:
+        try:
+            row = conn.execute(
+                """
+                SELECT id, stored_rel_path, search_text
+                FROM pdf_library
+                WHERE os_number = ? OR filename LIKE ?
+                ORDER BY id DESC LIMIT 1
+                """,
+                (osn, f"%{osn}%"),
+            ).fetchone()
+        except Exception:
             continue
-        end = t.find("vl total", start)
-        snippet = t[start:end].strip() if end > start else t[start:start + 1200].strip()
+        if not row:
+            continue
+        pid = int(row["id"])
+        if pid in _PDF_ITEMS_CACHE:
+            if _PDF_ITEMS_CACHE[pid]:
+                out[osn] = _PDF_ITEMS_CACHE[pid]
+            continue
+
+        txt = ""
+        rel = str(row["stored_rel_path"] or "").strip()
+        if rel:
+            full_path = os.path.join("/data", rel)
+            if os.path.exists(full_path):
+                try:
+                    import pypdf
+                    txt = "\n".join(p.extract_text() or "" for p in pypdf.PdfReader(full_path).pages)
+                except Exception:
+                    txt = ""
+        if not txt:
+            txt = str(row["search_text"] or "")
+
+        low = txt.lower()
+        m_start = re.search(r"i\s+t\s+e\s+n\s+s|s\s+e\s+r\s+v\s+i\s+[cç]\s+o\s+s", low)
+        snippet = ""
+        if m_start:
+            start = m_start.start()
+            m_end = re.search(r"vl\s+total", low[start:])
+            end = start + m_end.start() if m_end else start + 2500
+            snippet = low[start:end].strip()
+
+        _PDF_ITEMS_CACHE[pid] = snippet
         if snippet:
-            out[str(r["os_number"]).strip()] = snippet
+            out[osn] = snippet
     return out
 
 
