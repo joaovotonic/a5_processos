@@ -1180,11 +1180,44 @@
         async function loadBoard() {
             const res = await fetch("/api/board");
             boardData = await res.json();
+            window.__tvLastBoardFetchAtMs = Date.now();
             lastBoardFingerprint = computeBoardFingerprint(boardData);
             tvMuted = boardData.settings?.tv_muted === "1";
             renderTvBoard();
         }
         loadBoard();
+
+        // Atualiza a barra de tempo estimado a cada 20s usando o relógio do servidor (imune ao relógio local da TV)
+        setInterval(() => {
+            const extraMin = window.__tvLastBoardFetchAtMs
+                ? Math.max(0, Math.floor((Date.now() - window.__tvLastBoardFetchAtMs) / 60000))
+                : 0;
+            document.querySelectorAll("[data-est-bar]").forEach((bar) => {
+                const estMin = Number(bar.dataset.estMin || 0);
+                const base = Number(bar.dataset.baseElapsed || 0);
+                if (!estMin) return;
+                const elapsed = Math.max(0, base + extraMin);
+                const pct = Math.min(100, Math.round((elapsed / estMin) * 100));
+                const isOver = elapsed > estMin;
+                const estLabelShort = estMin >= 60
+                    ? `${Math.floor(estMin / 60)}h${estMin % 60 ? ` ${estMin % 60}m` : ""}`
+                    : `${estMin} min`;
+                const txtEl = bar.querySelector(".est-text");
+                const rightEl = bar.querySelector(".est-right");
+                const fillEl = bar.querySelector(".est-fill");
+                if (txtEl) {
+                    const labelPart = txtEl.textContent.includes("·") ? " · " + txtEl.textContent.split("·").slice(1).join("·").trim() : "";
+                    txtEl.textContent = `⏱ ${elapsed} min / ${estLabelShort}${labelPart}`;
+                }
+                if (rightEl) rightEl.textContent = isOver ? `+${elapsed - estMin} min acima` : `${pct}%`;
+                if (fillEl) {
+                    fillEl.style.width = `${pct}%`;
+                    if (isOver) {
+                        fillEl.className = "est-fill h-full rounded-full transition-all duration-500 bg-gradient-to-r from-red-600 to-rose-400";
+                    }
+                }
+            });
+        }, 20000);
 
         socket.on("board_updated", (data) => {
             const nextFp = computeBoardFingerprint(data);
@@ -1194,6 +1227,7 @@
                 registerActivity();
             }
             boardData = data;
+            window.__tvLastBoardFetchAtMs = Date.now();
             tvMuted = boardData.settings?.tv_muted === "1";
             setFooterEvent(`Esteira sincronizada às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`);
             renderTvBoard();
@@ -1387,6 +1421,7 @@
                 c.timer_label,
                 c.estimated_minutes || 0,
                 c.estimated_label || "",
+                c.elapsed_minutes || 0,
                 c.admin_notes || "",
                 variant || "queue",
                 (c.labels || []).map(l => `${l.name}:${l.color}`)
@@ -1408,7 +1443,13 @@
                             </div>`;
                 }
                 const startMs = new Date(c.moved_at || c.created_at || Date.now()).getTime();
-                const elapsedMin = Math.max(0, Math.floor((Date.now() - startMs) / 60000));
+                const baseElapsed = (c.elapsed_minutes !== undefined && c.elapsed_minutes !== null)
+                    ? Number(c.elapsed_minutes)
+                    : Math.max(0, Math.floor((Date.now() - startMs) / 60000));
+                const extraMin = window.__tvLastBoardFetchAtMs
+                    ? Math.max(0, Math.floor((Date.now() - window.__tvLastBoardFetchAtMs) / 60000))
+                    : 0;
+                const elapsedMin = Math.max(0, baseElapsed + extraMin);
                 const pct = Math.min(100, Math.round((elapsedMin / estMin) * 100));
                 const isOver = elapsedMin > estMin;
                 const barClass = isOver
@@ -1421,13 +1462,13 @@
                     : (c.pipeline_phase === "EM_ORCAMENTO" ? "text-sky-700 dark:text-sky-200" : "text-emerald-700 dark:text-emerald-300");
                 const statusRight = isOver ? `+${elapsedMin - estMin} min acima` : `${pct}%`;
                 return `
-                    <div class="mt-2 pt-1.5 border-t border-slate-300/60 dark:border-zinc-700/70">
+                    <div class="mt-2 pt-1.5 border-t border-slate-300/60 dark:border-zinc-700/70" data-est-bar="${esc(c.os_number)}" data-est-min="${estMin}" data-base-elapsed="${baseElapsed}" data-phase="${esc(c.pipeline_phase || '')}">
                         <div class="flex items-center justify-between gap-2 text-[11px] font-mono font-bold mb-1 ${txtColor}">
-                            <span>⏱ ${elapsedMin} min / ${estLabelShort}${estLbl ? ` · ${esc(estLbl)}` : ""}</span>
-                            <span>${statusRight}</span>
+                            <span class="est-text">⏱ ${elapsedMin} min / ${estLabelShort}${estLbl ? ` · ${esc(estLbl)}` : ""}</span>
+                            <span class="est-right">${statusRight}</span>
                         </div>
                         <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-[#0B0D10] border border-slate-300 dark:border-[#2A313D] overflow-hidden">
-                            <div class="h-full rounded-full transition-all duration-500 ${barClass}" style="width:${pct}%"></div>
+                            <div class="est-fill h-full rounded-full transition-all duration-500 ${barClass}" style="width:${pct}%"></div>
                         </div>
                     </div>
                 `;

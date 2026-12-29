@@ -147,6 +147,7 @@ def enrich_card(row_dict):
         hours_in_stage = 0.0
 
     card["hours_in_stage"] = round(hours_in_stage, 1)
+    card["elapsed_minutes"] = max(0, int(hours_in_stage * 60))
     card["sla_expired"] = hours_in_stage >= SLA_HOURS and card.get("finished_at") is None
 
     # Identifica se tem etiqueta crítica (URGENTE / URGÊNCIA ou EM GARANTIA)
@@ -161,22 +162,28 @@ def enrich_card(row_dict):
     return card
 
 
-def _estimate_repair_time(card: dict) -> tuple[int, str]:
-    """Estima o tempo médio de reparo (em minutos) com base na tabela oficial da A5 Tecnologia."""
-    import re
-    parts = [
-        str(card.get("reported_defect") or ""),
-        str(card.get("admin_notes") or ""),
-        str(card.get("tech_notes") or ""),
-    ]
+def _extract_os_items_services_text(card: dict) -> str:
+    """Extrai exclusivamente a seção ITENS e SERVIÇOS do PDF salvo na pdf_library (ou parts_used/quote_data)."""
+    chunks = []
+    if card.get("parts_used"):
+        chunks.append(str(card.get("parts_used")))
     qd = card.get("quote_data")
-    if isinstance(qd, dict):
-        for k in ("defect", "solution", "notes", "parts", "observations"):
-            val = qd.get(k)
-            if val:
-                parts.append(json.dumps(val, ensure_ascii=False) if isinstance(val, (list, dict)) else str(val))
-    txt = " ".join(parts).lower()
-    if not txt.strip():
+    if isinstance(qd, dict) and qd.get("parts"):
+        val = qd.get("parts")
+        chunks.append(json.dumps(val, ensure_ascii=False) if isinstance(val, (list, dict)) else str(val))
+
+    pdf_items = card.get("_pdf_items_text")
+    if pdf_items:
+        chunks.append(str(pdf_items))
+
+    return " ".join(chunks).lower().strip()
+
+
+def _estimate_repair_time(card: dict) -> tuple[int, str]:
+    """Estima o tempo de reparo (min) SOMENTE com base nas peças/serviços em ITENS e SERVIÇOS da O.S."""
+    import re
+    txt = _extract_os_items_services_text(card)
+    if not txt:
         return 0, ""
 
     total = 0
@@ -188,31 +195,53 @@ def _estimate_repair_time(card: dict) -> tuple[int, str]:
     if re.search(r"c[eé]lula(\s+de\s+carga)?|\biwm\b", txt):
         total += 60
         tags.append("Célula")
-    if re.search(r"teclado|membrana|tecla", txt):
+    if re.search(r"teclado|membrana", txt):
         total += 40
         tags.append("Teclado")
-    if re.search(r"\bpci\b|placa|\bcpu\b|fonte|n[aã]o\s+liga", txt):
+    # Remove menções a "cabo interl pci" / "cabo flat pci" antes de checar troca de PCI
+    txt_no_cable = re.sub(r"cabo\s+(?:interl\.?|flat)\s*pci", "cabo", txt)
+    if re.search(r"\bpci\b|placa\s+principal|placa\s+fonte", txt_no_cable):
         total += 40
-        tags.append("PCI/Fonte")
-    if re.search(r"cabe[cç]ote|cabe[cç]a\s*t[eé]rmica|limpeza(\s+do\s+cabe[cç]ote)?|impress[aã]o|etiqueta|risca", txt):
+        tags.append("PCI")
+    if re.search(r"cabe[cç]ote|cabe[cç]a\s*t[eé]rmica|limpeza", txt):
         total += 15
         tags.append("Cabeçote")
-    if re.search(r"calibra[cç][aã]o|calibrar|aferi[cç][aã]o|peso|oscil|fora\s+de\s+zero", txt):
+    if re.search(r"calibra[cç][aã]o|calibrar|aferi[cç][aã]o", txt):
         total += 30
         tags.append("Calibração")
 
     if "Revisão geral" in tags and total < 300:
         total = 300
 
-    # Fallback para garantir barra de tempo nas bancadas ativas mesmo com descrição genérica
-    if total == 0:
-        phase = str(card.get("pipeline_phase") or "").upper()
-        if phase == "EM_ORCAMENTO":
-            return 30, "Orçamento"
-        if phase == "EM_MANUTENCAO":
-            return 40, "Reparo"
-
     return total, " + ".join(tags)
+
+
+def _fetch_pdf_items_map(conn, os_numbers: list[str]) -> dict[str, str]:
+    """Lê a seção ITENS e SERVIÇOS dos PDFs indexados em pdf_library para as O.S. informadas."""
+    clean = [str(o).strip() for o in os_numbers if str(o).strip()]
+    if not clean:
+        return {}
+    placeholders = ",".join("?" for _ in clean)
+    try:
+        rows = conn.execute(
+            f"SELECT os_number, search_text FROM pdf_library WHERE os_number IN ({placeholders}) ORDER BY id ASC",
+            clean,
+        ).fetchall()
+    except Exception:
+        return {}
+    out: dict[str, str] = {}
+    for r in rows:
+        t = str(r["search_text"] or "").lower()
+        start = t.find("i t e n s")
+        if start < 0:
+            start = t.find("s e r v i c o s")
+        if start < 0:
+            continue
+        end = t.find("vl total", start)
+        snippet = t[start:end].strip() if end > start else t[start:start + 1200].strip()
+        if snippet:
+            out[str(r["os_number"]).strip()] = snippet
+    return out
 
 
 _SECRET_SETTING_FRAGMENTS = ("pass", "secret", "token", "key")
@@ -245,6 +274,7 @@ _TV_PUBLIC_CARD_FIELDS = (
     "is_warranty",
     "sla_expired",
     "hours_in_stage",
+    "elapsed_minutes",
     "timer_end_at",
     "timer_label",
     "admin_notes",
@@ -325,6 +355,8 @@ def get_full_board(finished_limit: int | None = DEFAULT_FINISHED_BOARD_LIMIT):
         lists = [dict(r) for r in conn.execute("SELECT * FROM lists ORDER BY position ASC").fetchall()]
         labels = [dict(r) for r in conn.execute("SELECT * FROM labels ORDER BY priority DESC").fetchall()]
         raw_cards = conn.execute("SELECT * FROM cards ORDER BY position ASC, id ASC").fetchall()
+        active_os_list = [r["os_number"] for r in raw_cards if not r["finished_at"] and r["os_number"]]
+        pdf_items_map = _fetch_pdf_items_map(conn, active_os_list)
         settings = {r["key"]: r["value"] for r in conn.execute("SELECT key, value FROM settings").fetchall()}
         raw_pending = conn.execute("SELECT * FROM pending_entries ORDER BY id DESC").fetchall()
 
@@ -354,7 +386,11 @@ def get_full_board(finished_limit: int | None = DEFAULT_FINISHED_BOARD_LIMIT):
     list_map = {lst["id"]: lst for lst in lists}
     cards_by_list = {lst["id"]: [] for lst in lists}
     for r in raw_cards:
-        c = enrich_card(r)
+        r_dict = dict(r)
+        os_key = str(r_dict.get("os_number") or "").strip()
+        if os_key and os_key in pdf_items_map:
+            r_dict["_pdf_items_text"] = pdf_items_map[os_key]
+        c = enrich_card(r_dict)
         parent_lst = list_map.get(c["list_id"])
         if parent_lst:
             c["list_title"] = parent_lst.get("title", "")
