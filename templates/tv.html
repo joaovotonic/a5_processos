@@ -377,7 +377,7 @@
                 <span id="scaleTestLabel">8217 (C)</span>
             </button>
 
-            <div class="tv-pill-tile px-3 py-1 flex items-center gap-2">
+            <div class="hidden tv-pill-tile px-3 py-1 items-center gap-2">
                 <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-sky-400 to-sky-600 text-white flex items-center justify-center shadow-sm shadow-sky-500/30">
                     <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
                 </div>
@@ -387,7 +387,7 @@
                 </div>
             </div>
 
-            <div class="tv-pill-tile px-3 py-1 text-right">
+            <div class="hidden tv-pill-tile px-3 py-1 text-right">
                 <div id="tvClock" class="text-lg font-black font-mono tabular-nums tracking-tight leading-none text-sky-700 dark:text-sky-200">00:00:00</div>
                 <div id="tvDate" class="text-[9.5px] font-mono text-slate-500 dark:text-sky-300/70 uppercase font-bold mt-0.5 leading-none">--/--/----</div>
             </div>
@@ -2851,14 +2851,16 @@
             const widgetW = Math.min(430, window.innerWidth * 0.94);
             const btnCenterX = rect.left + rect.width / 2;
             const left = Math.max(12, Math.min(window.innerWidth - widgetW - 12, Math.round(btnCenterX - widgetW / 2)));
-            const top = Math.max(54, Math.round(rect.bottom + 10));
+            const bottom = Math.max(12, Math.round(window.innerHeight - rect.top + 10));
             const originX = Math.max(28, Math.min(widgetW - 28, Math.round(btnCenterX - left)));
 
-            widget.style.top = `${top}px`;
+            widget.style.top = "auto";
+            widget.style.bottom = `${bottom}px`;
             widget.style.left = `${left}px`;
+            widget.style.transformOrigin = `${originX}px bottom`;
             widget.style.setProperty("--yt-origin-x", `${originX}px`);
             if (caret) {
-                caret.style.left = `${originX}px`;
+                caret.style.display = "none";
             }
         }
 
