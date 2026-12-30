@@ -518,31 +518,22 @@ def get_full_board(finished_limit: int | None = DEFAULT_FINISHED_BOARD_LIMIT):
         """, (today_prefix, metrics_start_at)).fetchall()]
 
     list_map = {lst["id"]: lst for lst in lists}
-    cards_by_list = {lst["id"]: [] for lst in lists}
+    raw_by_list: dict[int, list[dict]] = {lst["id"]: [] for lst in lists}
     for r in raw_cards:
         r_dict = dict(r)
-        os_key = str(r_dict.get("os_number") or "").strip()
-        if os_key and os_key in pdf_items_map:
-            r_dict["_pdf_items_text"] = pdf_items_map[os_key]
-        c = enrich_card(r_dict)
-        parent_lst = list_map.get(c["list_id"])
-        if parent_lst:
-            c["list_title"] = parent_lst.get("title", "")
-            c["list_role"] = parent_lst.get("role", "")
-            c["list_is_tech"] = parent_lst.get("is_tech", 0)
-        if c["list_id"] in cards_by_list:
-            cards_by_list[c["list_id"]].append(c)
+        lid = r_dict.get("list_id")
+        if lid in raw_by_list:
+            raw_by_list[lid].append(r_dict)
 
     for lst in lists:
-        col_cards = cards_by_list.get(lst["id"], [])
+        col_raw = raw_by_list.get(lst["id"], [])
         title_up = (lst.get("title") or "").upper()
         role_low = (lst.get("role") or "").strip().lower()
-        total_in_col = len(col_cards)
+        total_in_col = len(col_raw)
         truncated = False
 
         if "ENVIADO" in title_up:
-            # Na coluna ORÇAMENTOS ENVIADOS, ordena sempre pelo que acabou de ser enviado (mais recente no topo)
-            col_cards.sort(
+            col_raw.sort(
                 key=lambda c: (
                     c.get("moved_at") or c.get("updated_at") or c.get("fim_orcamento") or c.get("created_at") or "",
                     int(c.get("id") or 0),
@@ -550,8 +541,7 @@ def get_full_board(finished_limit: int | None = DEFAULT_FINISHED_BOARD_LIMIT):
                 reverse=True,
             )
         elif role_low == "finalizada" or "FINALIZAD" in title_up:
-            # Ordena FINALIZADAS pelas mais recentes primeiro e limita payload inicial (ex: 60 mais recentes)
-            col_cards.sort(
+            col_raw.sort(
                 key=lambda c: (
                     c.get("finished_at") or c.get("moved_at") or c.get("updated_at") or c.get("created_at") or "",
                     int(c.get("id") or 0),
@@ -559,8 +549,20 @@ def get_full_board(finished_limit: int | None = DEFAULT_FINISHED_BOARD_LIMIT):
                 reverse=True,
             )
             if finished_limit is not None and total_in_col > finished_limit:
-                col_cards = col_cards[:finished_limit]
+                col_raw = col_raw[:finished_limit]
                 truncated = True
+
+        # Enrich APENAS os cards que realmente serão retornados (~140 em vez de 1.376!)
+        col_cards = []
+        for r_dict in col_raw:
+            os_key = str(r_dict.get("os_number") or "").strip()
+            if os_key and os_key in pdf_items_map:
+                r_dict["_pdf_items_text"] = pdf_items_map[os_key]
+            c = enrich_card(r_dict)
+            c["list_title"] = lst.get("title", "")
+            c["list_role"] = lst.get("role", "")
+            c["list_is_tech"] = lst.get("is_tech", 0)
+            col_cards.append(c)
 
         lst["cards"] = col_cards
         lst["card_count"] = total_in_col
