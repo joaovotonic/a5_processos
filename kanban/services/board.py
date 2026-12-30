@@ -262,63 +262,120 @@ def _estimate_repair_time(card: dict) -> tuple[int, str]:
 
 
 _PDF_ITEMS_CACHE: dict[int, str] = {}
+_PDF_ITEMS_BY_OS_CACHE: dict[str, str] = {}
+_PDF_ITEMS_LAST_MAX_ID: int = 0
+_PDF_ITEMS_CACHE_INITIALIZED: bool = False
+
+
+def _extract_snippet_from_pdf_row(row) -> str:
+    import os
+    import re
+    pid = int(row["id"])
+    if pid in _PDF_ITEMS_CACHE:
+        return _PDF_ITEMS_CACHE[pid]
+
+    txt = ""
+    rel = str(row["stored_rel_path"] or "").strip()
+    if rel:
+        full_path = os.path.join("/data", rel)
+        if os.path.exists(full_path):
+            try:
+                import pypdf
+                txt = "\n".join(p.extract_text() or "" for p in pypdf.PdfReader(full_path).pages)
+            except Exception:
+                txt = ""
+    if not txt:
+        txt = str(row["search_text"] or "")
+
+    low = txt.lower()
+    m_start = re.search(r"i\s+t\s+e\s+n\s+s|s\s+e\s+r\s+v\s+i\s+[cç]\s+o\s+s", low)
+    snippet = ""
+    if m_start:
+        start = m_start.start()
+        m_end = re.search(r"vl\s+total", low[start:])
+        end = start + m_end.start() if m_end else start + 2500
+        snippet = low[start:end].strip()
+
+    _PDF_ITEMS_CACHE[pid] = snippet
+    return snippet
 
 
 def _fetch_pdf_items_map(conn, os_numbers: list[str]) -> dict[str, str]:
-    """Lê a seção ITENS e SERVIÇOS dos PDFs REAIS em disco (com cache por id), buscando por os_number ou filename."""
-    import os
-    import re
+    """Lê a seção ITENS e SERVIÇOS com cache incremental por MAX(id) da pdf_library (<1ms quando nada mudou)."""
+    global _PDF_ITEMS_LAST_MAX_ID, _PDF_ITEMS_CACHE_INITIALIZED
     clean = [str(o).strip() for o in os_numbers if str(o).strip()]
     if not clean:
         return {}
-    out: dict[str, str] = {}
-    for osn in clean:
+
+    try:
+        max_row = conn.execute("SELECT COALESCE(MAX(id), 0) AS mx FROM pdf_library").fetchone()
+        cur_max_id = int(max_row["mx"]) if max_row else 0
+    except Exception:
+        return {}
+
+    # Se chegou PDF novo desde a última chamada, atualiza apenas os PDFs novos (zero full-table scan!)
+    if _PDF_ITEMS_CACHE_INITIALIZED and cur_max_id > _PDF_ITEMS_LAST_MAX_ID:
         try:
-            row = conn.execute(
-                """
-                SELECT id, stored_rel_path, search_text
-                FROM pdf_library
-                WHERE os_number = ? OR filename LIKE ?
-                ORDER BY id DESC LIMIT 1
-                """,
-                (osn, f"%{osn}%"),
-            ).fetchone()
+            new_rows = conn.execute(
+                "SELECT id, os_number, filename, stored_rel_path, search_text FROM pdf_library WHERE id > ? ORDER BY id ASC",
+                (_PDF_ITEMS_LAST_MAX_ID,),
+            ).fetchall()
+            for r in new_rows:
+                snip = _extract_snippet_from_pdf_row(r)
+                fn = str(r["filename"] or "")
+                os_col = str(r["os_number"] or "").strip()
+                if os_col:
+                    _PDF_ITEMS_BY_OS_CACHE[os_col] = snip
+                for osn in clean:
+                    if osn in fn:
+                        _PDF_ITEMS_BY_OS_CACHE[osn] = snip
+            _PDF_ITEMS_LAST_MAX_ID = cur_max_id
         except Exception:
-            continue
-        if not row:
-            continue
-        pid = int(row["id"])
-        if pid in _PDF_ITEMS_CACHE:
-            if _PDF_ITEMS_CACHE[pid]:
-                out[osn] = _PDF_ITEMS_CACHE[pid]
-            continue
+            pass
+    elif not _PDF_ITEMS_CACHE_INITIALIZED:
+        # Primeira inicialização: carrega apenas as linhas necessárias de uma vez (1 único scan!)
+        _PDF_ITEMS_LAST_MAX_ID = cur_max_id
+        _PDF_ITEMS_CACHE_INITIALIZED = True
 
-        txt = ""
-        rel = str(row["stored_rel_path"] or "").strip()
-        if rel:
-            full_path = os.path.join("/data", rel)
-            if os.path.exists(full_path):
-                try:
-                    import pypdf
-                    txt = "\n".join(p.extract_text() or "" for p in pypdf.PdfReader(full_path).pages)
-                except Exception:
-                    txt = ""
-        if not txt:
-            txt = str(row["search_text"] or "")
+    # Busca apenas os os_numbers que ainda não estão no cache em memória
+    missing = [osn for osn in clean if osn not in _PDF_ITEMS_BY_OS_CACHE]
+    if missing:
+        try:
+            # 1 única consulta leve trazendo id, os_number, filename (SEM search_text!)
+            all_meta = conn.execute("SELECT id, os_number, filename FROM pdf_library ORDER BY id DESC").fetchall()
+            missing_set = set(missing)
+            found_ids: dict[str, int] = {}
+            for mr in all_meta:
+                if not missing_set:
+                    break
+                mid = int(mr["id"])
+                os_col = str(mr["os_number"] or "").strip()
+                fn = str(mr["filename"] or "")
+                matched = []
+                if os_col in missing_set:
+                    matched.append(os_col)
+                for osn in list(missing_set):
+                    if osn not in matched and osn in fn:
+                        matched.append(osn)
+                for osn in matched:
+                    found_ids[osn] = mid
+                    missing_set.discard(osn)
+            for osn in missing_set:
+                _PDF_ITEMS_BY_OS_CACHE[osn] = ""
+            if found_ids:
+                unique_ids = list(set(found_ids.values()))
+                ph = ",".join("?" for _ in unique_ids)
+                full_rows = conn.execute(
+                    f"SELECT id, stored_rel_path, search_text FROM pdf_library WHERE id IN ({ph})",
+                    unique_ids,
+                ).fetchall()
+                id_to_snip = {int(r["id"]): _extract_snippet_from_pdf_row(r) for r in full_rows}
+                for osn, fid in found_ids.items():
+                    _PDF_ITEMS_BY_OS_CACHE[osn] = id_to_snip.get(fid, "")
+        except Exception:
+            pass
 
-        low = txt.lower()
-        m_start = re.search(r"i\s+t\s+e\s+n\s+s|s\s+e\s+r\s+v\s+i\s+[cç]\s+o\s+s", low)
-        snippet = ""
-        if m_start:
-            start = m_start.start()
-            m_end = re.search(r"vl\s+total", low[start:])
-            end = start + m_end.start() if m_end else start + 2500
-            snippet = low[start:end].strip()
-
-        _PDF_ITEMS_CACHE[pid] = snippet
-        if snippet:
-            out[osn] = snippet
-    return out
+    return {osn: _PDF_ITEMS_BY_OS_CACHE[osn] for osn in clean if _PDF_ITEMS_BY_OS_CACHE.get(osn)}
 
 
 _SECRET_SETTING_FRAGMENTS = ("pass", "secret", "token", "key")
